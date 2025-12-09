@@ -1,1245 +1,1560 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <title>Chat 记录 & 点赞统计合体工具</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>聊天记录查看器 · 合体版</title>
 
   <!-- PWA / iOS standalone support -->
   <meta name="theme-color" content="#4c6fff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="聊天查看器" />
+  <meta name="apple-mobile-web-app-title" content="聊天合体" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-192.png" />
 
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    :root {
-      --bg: #f5f7fb;
-      --card-bg: #ffffff;
-      --accent: #4c6fff;
-      --accent-soft: rgba(76, 111, 255, 0.12);
-      --border: #dde2ee;
-      --text-main: #111827;
-      --text-soft: #6b7280;
-      --danger: #ef4444;
-      --system: #9333ea;
-      --assistant: #059669;
-      --user: #2563eb;
-      --good: #16a34a;
-      --bad: #dc2626;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    :root{
+      --bg:#f5f7fb;
+      --panel:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --border:#e5e7eb;
+      --accent:#4c6fff;
+      --accent-2:#14b8a6;
+      --danger:#ef4444;
+      --shadow: 0 8px 24px rgba(2,6,23,.06);
+      --radius: 14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      background: linear-gradient(140deg, #f7f9ff 0%, var(--bg) 45%, #f6fbff 100%);
+      color:var(--text);
+    }
+    header{
+      position: sticky;
+      top:0;
+      z-index:50;
+      backdrop-filter: blur(10px);
+      background: rgba(245,247,251,.75);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap{max-width:1180px;margin:0 auto;padding:18px 18px 28px;}
+    .topbar{
+      display:flex;gap:12px;align-items:center;justify-content:space-between;
+    }
+    .brand{
+      display:flex;align-items:center;gap:10px;
+    }
+    .logo{
+      width:34px;height:34px;border-radius:10px;
+      background: radial-gradient(circle at 30% 30%, #9aa9ff 0%, var(--accent) 45%, #2f52ff 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), 0 6px 18px rgba(76,111,255,.25);
+    }
+    h1{
+      font-size:18px;margin:0;font-weight:700;letter-spacing:.2px;
+    }
+    .subtitle{
+      font-size:11px;color:var(--muted);margin-top:2px;
     }
 
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 14px;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, -system-ui, sans-serif;
-      background:
-        radial-gradient(circle at top left, #e0e9ff 0, transparent 55%),
-        radial-gradient(circle at bottom right, #e0f7ff 0, transparent 55%),
-        var(--bg);
-      color: var(--text-main);
+    .actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .file-btn{
+      position: relative;
+      display:inline-flex;align-items:center;gap:8px;
+      padding:10px 12px;border-radius:10px;
+      background: var(--panel);
+      border:1px solid var(--border);
+      box-shadow: var(--shadow);
+      cursor:pointer;
+      font-size:12px;font-weight:600;
     }
-
-    h1 {
-      font-size: 20px;
-      margin: 0 0 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+    .file-btn input{
+      position:absolute;inset:0;opacity:0;cursor:pointer;
     }
-
-    h1 span.badge {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
+    .pill{
+      padding:6px 10px;border-radius:999px;
+      background: rgba(76,111,255,.08);
       color: var(--accent);
+      font-size:11px;font-weight:600;
+      border:1px solid rgba(76,111,255,.18);
+    }
+    .pill.ok{background: rgba(20,184,166,.08); color: var(--accent-2); border-color: rgba(20,184,166,.18);}
+    .pill.warn{background: rgba(239,68,68,.08); color: var(--danger); border-color: rgba(239,68,68,.18);}
+
+    nav{
+      display:flex;gap:6px;flex-wrap:wrap;
+      margin-top:14px;
+    }
+    .tab{
+      border:1px solid var(--border);
+      background: var(--panel);
+      padding:8px 12px;border-radius:10px;
+      font-size:12px;font-weight:600;color:var(--muted);
+      cursor:pointer;
+      transition:.15s ease;
+    }
+    .tab.active{
+      color: var(--accent);
+      border-color: rgba(76,111,255,.35);
+      background: linear-gradient(180deg, #ffffff 0%, #f7f9ff 100%);
+      box-shadow: 0 4px 16px rgba(76,111,255,.10);
     }
 
-    .card {
-      background: var(--card-bg);
-      border-radius: 16px;
-      padding: 12px 12px 10px;
-      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06);
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      backdrop-filter: blur(16px);
-      margin-bottom: 10px;
+    main .panel{
+      background: var(--panel);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:18px;
+    }
+    .grid{
+      display:grid;gap:14px;
+      grid-template-columns: repeat(12, minmax(0,1fr));
+    }
+    .col-12{grid-column: span 12;}
+    .col-8{grid-column: span 8;}
+    .col-6{grid-column: span 6;}
+    .col-4{grid-column: span 4;}
+    .col-3{grid-column: span 3;}
+
+    @media (max-width: 980px){
+      .col-8,.col-6,.col-4,.col-3{grid-column: span 12;}
+      .topbar{flex-direction:column;align-items:flex-start}
     }
 
-    .file-row {
-      display: grid;
-      grid-template-columns: minmax(0,1fr);
-      gap: 8px;
-      margin-top: 6px;
-    }
-
-    .file-block {
-      padding: 8px;
+    .stat{
+      padding:14px 14px 12px;
+      border:1px solid var(--border);
       border-radius: 12px;
-      background: #f9fafb;
-      border: 1px dashed var(--border);
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+    }
+    .stat .label{font-size:11px;color:var(--muted);font-weight:600}
+    .stat .value{font-size:22px;font-weight:800;margin-top:4px;letter-spacing:.3px}
+    .stat .hint{font-size:10px;color:var(--muted);margin-top:4px}
+
+    .muted{color:var(--muted)}
+    .small{font-size:11px}
+
+    /* Calendar */
+    .calendar-shell{
+      display:grid;gap:14px;
+      grid-template-columns: 360px 1fr;
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .calendar-shell{grid-template-columns: 1fr;}
+    }
+    .calendar-left{
+      position: sticky; top: 110px;
+    }
+    @media (max-width: 980px){
+      .calendar-left{position: static;}
     }
 
-    .file-block label.title {
-      font-size: 13px;
-      font-weight: 600;
-      display: block;
-      margin-bottom: 4px;
+    .cal-header{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:8px;margin-bottom:10px;
+    }
+    .cal-title{
+      font-size:15px;font-weight:800;
+    }
+    .cal-nav{
+      display:flex;gap:6px;
+    }
+    .icon-btn{
+      width:30px;height:30px;border-radius:8px;
+      border:1px solid var(--border);
+      background: var(--panel);
+      cursor:pointer;font-weight:700;color:var(--muted);
+    }
+    .weekdays, .days{
+      display:grid;
+      grid-template-columns: repeat(7, minmax(0,1fr));
+      gap:6px;
+    }
+    .weekday{
+      text-align:center;font-size:10px;color:var(--muted);font-weight:700;
+      padding:4px 0;
+    }
+    .day{
+      border:1px solid var(--border);
+      background: #fff;
+      border-radius:10px;
+      padding:6px 6px 8px;
+      min-height:64px;
+      cursor:pointer;
+      position:relative;
+      overflow:hidden;
+      transition:.12s ease;
+    }
+    .day.out{opacity:.35;}
+    .day.active{
+      border-color: rgba(76,111,255,.45);
+      box-shadow: 0 6px 18px rgba(76,111,255,.12);
+    }
+    .day.has{
+      background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+    }
+    .day-heat{
+      position:absolute; inset:0;
+      background: rgba(76,111,255, .04);
+      opacity: var(--heat, 0);
+      pointer-events:none;
+    }
+    .day-num{
+      font-size:11px;font-weight:800;color:#0b1220; position:relative; z-index:2;
+    }
+    .day-count{
+      margin-top:6px;
+      font-size:15px;font-weight:800;color:var(--accent);
+      text-align:center; position:relative; z-index:2;
+    }
+    .day-conv-dot{
+      position:absolute;right:6px;bottom:6px;
+      width:18px;height:18px;border-radius:999px;
+      background: rgba(20,184,166,.12);
+      border:1px solid rgba(20,184,166,.28);
+      color: var(--accent-2);
+      display:flex;align-items:center;justify-content:center;
+      font-size:9px;font-weight:800;
+      z-index:2;
+    }
+    .day-zero{
+      color:#cbd5e1;
+      font-size:11px;
+      text-align:center;margin-top:10px;font-weight:700; position:relative; z-index:2;
     }
 
-    .file-block input[type="file"] {
-      font-size: 12px;
-      width: 100%;
+    .timeline{
+      display:flex;flex-direction:column;gap:10px;
+    }
+    .tl-block{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:12px;
+      background: #fff;
+    }
+    .tl-time{
+      font-size:11px;color:var(--muted);font-weight:700;
+      display:flex;gap:6px;align-items:center;
+    }
+    .tl-title{font-size:12px;font-weight:800;margin-top:4px;}
+    .tl-snippet{
+      margin-top:6px;font-size:11px;color:#0f172a;
+      line-height:1.4;
+      max-height: 4.2em;
+      overflow:hidden;
     }
 
-    .file-block .hint {
-      font-size: 11px;
-      color: var(--text-soft);
-      margin-top: 3px;
-      line-height: 1.4;
+    /* Conversation list */
+    .conv-list{
+      display:flex;flex-direction:column;gap:8px;max-height: 540px;overflow:auto;
+      padding-right:4px;
+    }
+    .conv-item{
+      border:1px solid var(--border);
+      border-radius: 10px;
+      padding:10px 10px 9px;
+      background:#fff;
+      cursor:pointer;
+      transition:.12s ease;
+    }
+    .conv-item.active{
+      border-color: rgba(76,111,255,.45);
+      background: linear-gradient(180deg, #ffffff 0%, #f7f9ff 100%);
+    }
+    .conv-title{
+      font-size:12px;font-weight:800;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .conv-meta{
+      font-size:10px;color:var(--muted);margin-top:4px;
+      display:flex;gap:8px;flex-wrap:wrap;
     }
 
-    .status-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-      font-size: 11px;
-      color: var(--text-soft);
+    .messages{
+      max-height: 540px;
+      overflow:auto;
+      display:flex;flex-direction:column;gap:10px;
+      padding-right:4px;
     }
-
-    .status-pill {
-      border-radius: 999px;
-      padding: 2px 8px;
-      background: #f3f4f6;
-    }
-
-    .status-pill.ready {
-      color: var(--assistant);
-      background: rgba(5,150,105,0.08);
-    }
-
-    .status-pill.missing {
-      color: var(--danger);
-      background: rgba(239,68,68,0.06);
-    }
-
-    .error {
-      color: var(--danger);
-      font-size: 12px;
-      margin-top: 6px;
-    }
-
-    .hidden { display: none !important; }
-
-    .section-title {
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 4px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-    .section-title span.sub {
-      font-size: 11px;
-      font-weight: 400;
-      color: var(--text-soft);
-    }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 8px;
-      margin-top: 4px;
-    }
-
-    .pill {
+    .msg{
+      border:1px solid var(--border);
       border-radius: 12px;
-      padding: 6px 8px;
-      background: #f3f4f6;
-      font-size: 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+      background:#fff;
+      padding:10px 12px;
+    }
+    .msg .role{
+      font-size:10px;font-weight:800;color:var(--muted);
+      text-transform: uppercase;
+      letter-spacing:.4px;
+    }
+    .msg .time{
+      font-size:10px;color:var(--muted);margin-left:6px;font-weight:600;
+    }
+    .msg .content{
+      margin-top:6px;font-size:12px;line-height:1.5;
+      white-space:pre-wrap;
+      word-break:break-word;
+    }
+    .msg.like{
+      border-color: rgba(20,184,166,.35);
+      box-shadow: inset 0 0 0 1px rgba(20,184,166,.08);
     }
 
-    .pill-label {
-      color: var(--text-soft);
+    /* Search */
+    .search-row{
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+    }
+    input[type="search"], input[type="text"]{
+      border:1px solid var(--border);
+      border-radius: 10px;
+      padding:10px 12px;
+      background:#fff;
+      font-size:12px;
+      min-width: 240px;
+      outline:none;
+    }
+    input[type="search"]:focus, input[type="text"]:focus{
+      border-color: rgba(76,111,255,.45);
+      box-shadow: 0 0 0 3px rgba(76,111,255,.08);
+    }
+    .btn{
+      border:1px solid var(--border);
+      background: var(--panel);
+      padding:9px 12px;border-radius:10px;
+      font-size:12px;font-weight:700;cursor:pointer;
+    }
+    .btn.primary{
+      border-color: rgba(76,111,255,.35);
+      color:#fff;
+      background: linear-gradient(135deg, #5d7bff 0%, #3b5bff 60%, #2f52ff 100%);
+      box-shadow: 0 6px 18px rgba(76,111,255,.22);
     }
 
-    .pill-value {
-      font-weight: 600;
-      font-size: 12px;
+    /* Settings */
+    .setting{
+      display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+      padding:10px 0;border-bottom:1px dashed var(--border);
+    }
+    .setting:last-child{border-bottom:none}
+    label{
+      font-size:11px;font-weight:700;color:var(--muted);
+      min-width: 82px;
+    }
+    footer{
+      color:var(--muted);
+      font-size:10px;
+      text-align:center;
+      padding:30px 0 10px;
+    }
+    .notice{
+      padding:10px 12px;border-radius:12px;
+      background: rgba(76,111,255,.06);
+      border:1px solid rgba(76,111,255,.18);
+      font-size:11px;color:#1f2a5a;
+    }
+    .clickable-hint{
+      cursor:pointer;
+      user-select:none;
     }
 
-    .model-table,
-    .ab-table {
-      width: 100%;
+    /* Analytics table */
+    table{
+      width:100%;
       border-collapse: collapse;
-      margin-top: 6px;
-      font-size: 11px;
+      font-size:11px;
     }
-
-    .model-table th,
-    .model-table td,
-    .ab-table th,
-    .ab-table td {
-      padding: 4px 6px;
-      border-bottom: 1px solid #e5e7eb;
-      text-align: left;
-      white-space: nowrap;
+    th, td{
+      border-bottom: 1px solid var(--border);
+      padding:8px 6px;
+      text-align:left;
+      vertical-align: top;
     }
-
-    .model-table th,
-    .ab-table th {
-      color: var(--text-soft);
-      font-weight: 500;
+    th{
+      font-size:10px;
+      color: var(--muted);
+      font-weight:800;
+      letter-spacing:.3px;
+      text-transform: uppercase;
     }
-
-    .badge-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 6px;
+    .tag{
+      display:inline-flex;
+      padding:2px 6px;
       border-radius: 999px;
-      font-size: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.5);
-      background: #f9fafb;
-      gap: 4px;
+      font-size:9px;
+      font-weight:700;
+      border:1px solid transparent;
+      margin-right:4px;
     }
-
-    .badge-pill.system {
-      border-color: rgba(147, 51, 234, 0.35);
-      color: var(--system);
-      background: rgba(147, 51, 234, 0.06);
-    }
-
-    .badge-pill.assistant {
-      border-color: rgba(5, 150, 105, 0.35);
-      color: var(--assistant);
-      background: rgba(5, 150, 105, 0.06);
-    }
-
-    .badge-pill.user {
-      border-color: rgba(37, 99, 235, 0.35);
-      color: var(--user);
-      background: rgba(37, 99, 235, 0.06);
-    }
-
-    .badge-pill.small {
-      font-size: 9px;
-      padding: 1px 5px;
-    }
-
-    .badge-pill.good {
-      border-color: rgba(22, 163, 74, 0.5);
-      color: var(--good);
-      background: rgba(22, 163, 74, 0.06);
-    }
-
-    .badge-pill.bad {
-      border-color: rgba(220, 38, 38, 0.5);
-      color: var(--bad);
-      background: rgba(220, 38, 38, 0.06);
-    }
-
-    .tips {
-      font-size: 11px;
-      color: var(--text-soft);
-      line-height: 1.4;
-    }
-
-    .filters {
-      display: flex;
-      gap: 6px;
-      margin-top: 4px;
-      flex-wrap: wrap;
-    }
-
-    .filters select,
-    .filters input[type="search"] {
-      font-size: 11px;
-      padding: 3px 6px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f9fafb;
-    }
-
-    .filters label {
-      font-size: 11px;
-      color: var(--text-soft);
-      display: flex;
-      align-items: center;
-      gap: 2px;
-    }
-
-    .conversations-list {
-      margin-top: 4px;
-      max-height: 420px;
-      overflow-y: auto;
-      padding-right: 2px;
-    }
-
-    details.convo {
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #f9fafb;
-      margin-bottom: 6px;
-      overflow: hidden;
-    }
-
-    details.convo summary {
-      list-style: none;
-      padding: 8px 10px;
-      font-size: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      cursor: pointer;
-    }
-
-    details.convo summary::-webkit-details-marker { display: none; }
-
-    .convo-title-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .convo-title {
-      font-weight: 600;
-      font-size: 12px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .convo-meta {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-      flex-wrap: wrap;
-      font-size: 10px;
-      color: var(--text-soft);
-    }
-
-    .convo-body {
-      border-top: 1px solid var(--border);
-      background: #fdfdfd;
-      max-height: 340px;
-      overflow-y: auto;
-    }
-
-    .msg-row {
-      padding: 8px 10px 6px;
-      border-bottom: 1px solid #edf0f7;
-      font-size: 12px;
-    }
-
-    .msg-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 4px;
-      flex-wrap: wrap;
-    }
-
-    .msg-role {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-weight: 600;
-      font-size: 11px;
-    }
-
-    .msg-time {
-      font-size: 10px;
-      color: var(--text-soft);
-    }
-
-    .msg-model {
-      font-size: 10px;
-      color: var(--text-soft);
-    }
-
-    .msg-extra {
-      font-size: 10px;
-      color: var(--text-soft);
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-top: 2px;
-    }
-
-    .msg-text {
-      white-space: pre-wrap;
-      line-height: 1.45;
-      font-size: 12px;
-      margin-top: 3px;
-    }
-
-    .msg-system {
-      border-left: 3px solid var(--system);
-      background: rgba(147, 51, 234, 0.03);
-    }
-
-    .msg-assistant {
-      border-left: 3px solid var(--assistant);
-    }
-
-    .msg-user {
-      border-left: 3px solid var(--user);
-    }
-
-    .feedback-pill {
-      font-size: 10px;
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-    }
+    .tag.up{background: rgba(20,184,166,.10); color: var(--accent-2); border-color: rgba(20,184,166,.22);}
+    .tag.down{background: rgba(239,68,68,.08); color: var(--danger); border-color: rgba(239,68,68,.22);}
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>
-      聊天 & 点赞统计查看器
-      <span class="badge">conversations + message_feedback 合体</span>
-    </h1>
-    <div class="file-row">
-      <div class="file-block">
-        <label class="title" for="convInput">1️⃣ conversations.json（聊天记录）</label>
-        <input type="file" id="convInput" accept=".json,application/json" />
-        <div class="hint">
-          ChatGPT 设置 → 数据控制 → 导出数据 → 解压 zip → 选其中的
-          <code style="font-family:var(--mono);font-size:11px;">conversations.json</code>。
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1 id="appTitle">聊天记录查看器 · 合体版</h1>
+          <div class="subtitle" id="appSub">日历浏览 + 点赞/模型统计 · 本地解析不上传</div>
         </div>
       </div>
-      <div class="file-block">
-        <label class="title" for="fbInput">2️⃣ message_feedback.json（点赞/点踩，AB 评估）</label>
-        <input type="file" id="fbInput" accept=".json,application/json" />
-        <div class="hint">
-          同一个导出包里，会有
-          <code style="font-family:var(--mono);font-size:11px;">message_feedback.json</code>。可选：不选也能看聊天记录。
+      <div class="actions">
+        <span class="pill" id="loadStatus">未加载 conversations.json</span>
+        <span class="pill" id="fbStatus">未加载 feedback</span>
+
+        <label class="file-btn">
+          <span>📂 conversations.json</span>
+          <input id="fileInput" type="file" accept=".json,application/json" />
+        </label>
+        <label class="file-btn">
+          <span>👍 message_feedback.json</span>
+          <input id="fbInput" type="file" accept=".json,application/json" />
+        </label>
+      </div>
+    </div>
+
+    <nav id="tabs">
+      <button class="tab active" data-tab="overview">概览</button>
+      <button class="tab" data-tab="conversations">会话</button>
+      <button class="tab" data-tab="calendar">日历</button>
+      <button class="tab" data-tab="search">搜索</button>
+      <button class="tab" data-tab="analytics">点赞/模型</button>
+      <button class="tab" data-tab="settings">设置</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <section class="panel" id="tab-overview">
+      <div class="grid">
+        <div class="col-12">
+          <div class="notice">
+            这是一份“合体版”：以日历壳为主线，补上第一版里你想要的点赞/模型/AB 统计能力。<br/>
+            conversations.json 必需；message_feedback.json 可选（有就会解锁更多统计）。
+          </div>
+        </div>
+
+        <div class="col-3">
+          <div class="stat">
+            <div class="label">会话数量</div>
+            <div class="value" id="statConvs">-</div>
+            <div class="hint">来自 conversations.json</div>
+          </div>
+        </div>
+        <div class="col-3">
+          <div class="stat">
+            <div class="label">消息总数</div>
+            <div class="value" id="statMsgs">-</div>
+            <div class="hint">User + Assistant</div>
+          </div>
+        </div>
+        <div class="col-3">
+          <div class="stat">
+            <div class="label">Assistant 消息</div>
+            <div class="value" id="statAsst">-</div>
+            <div class="hint">用于模型统计</div>
+          </div>
+        </div>
+        <div class="col-3">
+          <div class="stat">
+            <div class="label">有记录天数</div>
+            <div class="value" id="statDays">-</div>
+            <div class="hint">用于日历热度</div>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="grid">
+            <div class="col-3">
+              <div class="stat">
+                <div class="label">👍 点赞</div>
+                <div class="value" id="statUp">-</div>
+                <div class="hint">需要 feedback 文件</div>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="stat">
+                <div class="label">👎 点踩</div>
+                <div class="value" id="statDown">-</div>
+                <div class="hint">需要 feedback 文件</div>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="stat">
+                <div class="label">评估分组数</div>
+                <div class="value" id="statEvalGroups">-</div>
+                <div class="hint">AB / Evaluation Name</div>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="stat">
+                <div class="label">模型种类（近似）</div>
+                <div class="value" id="statModels">-</div>
+                <div class="hint">从 metadata.model_slug 推断</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="panel" id="tab-conversations" style="display:none">
+      <div class="grid">
+        <div class="col-4">
+          <div class="small muted" style="margin-bottom:8px">会话列表</div>
+          <div class="conv-list" id="convList"></div>
+        </div>
+        <div class="col-8">
+          <div class="small muted" style="margin-bottom:8px">消息预览</div>
+          <div class="messages" id="msgList"></div>
         </div>
       </div>
-    </div>
-    <div class="status-row">
-      <div id="statusConv" class="status-pill missing">聊天记录：未加载</div>
-      <div id="statusFb" class="status-pill missing">点赞数据：未加载</div>
-    </div>
-    <div id="error" class="error hidden"></div>
+    </section>
+
+    <section class="panel" id="tab-calendar" style="display:none">
+      <div class="calendar-shell">
+        <div class="calendar-left">
+          <div class="panel">
+            <div class="cal-header">
+              <div class="cal-title" id="calTitle">-</div>
+              <div class="cal-nav">
+                <button class="icon-btn" id="calPrev" title="上个月">&lt;</button>
+                <button class="icon-btn" id="calToday" title="回到本月">•</button>
+                <button class="icon-btn" id="calNext" title="下个月">&gt;</button>
+              </div>
+            </div>
+            <div class="weekdays" id="weekdays"></div>
+            <div class="days" id="daysGrid"></div>
+            <div class="small muted" style="margin-top:10px">
+              中间数字为当天消息数；右下角圆点为当天涉及会话数；背景热度随当月活跃度变化。
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="small muted">当天详情</div>
+          <div id="dayHint" class="small muted clickable-hint" style="margin:8px 0 14px">请选择一个日期。</div>
+          <div class="grid">
+            <div class="col-6">
+              <div class="small muted" style="margin-bottom:8px">当天会话</div>
+              <div class="conv-list" id="dayConvList" style="max-height:360px"></div>
+            </div>
+            <div class="col-6">
+              <div class="small muted" style="margin-bottom:8px">时间线（按时间排序）</div>
+              <div class="timeline" id="dayTimeline" style="max-height:360px;overflow:auto;padding-right:4px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-search" style="display:none">
+      <div class="search-row">
+        <input id="searchInput" type="search" placeholder="输入关键字（本地搜索）" />
+        <button class="btn primary" id="searchBtn">搜索</button>
+        <span class="small muted" id="searchMeta"></span>
+      </div>
+      <div style="margin-top:14px" class="messages" id="searchResults"></div>
+    </section>
+
+    <section class="panel" id="tab-analytics" style="display:none">
+      <div class="grid">
+        <div class="col-12">
+          <div class="notice">
+            这里是“第一版能力回归区”。你只要再上传一次 message_feedback.json，<br/>
+            点赞/点踩、Evaluation/AB 统计会自动补全。没有该文件也不会影响日历浏览。
+          </div>
+        </div>
+
+        <div class="col-6">
+          <div class="small muted" style="margin-bottom:8px">模型使用统计（Assistant 消息）</div>
+          <div class="panel">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Assistant 消息</th>
+                  <th>涉及会话</th>
+                </tr>
+              </thead>
+              <tbody id="modelTbody">
+                <tr><td colspan="3" class="muted">未加载 conversations.json</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="col-6">
+          <div class="small muted" style="margin-bottom:8px">评估 / AB 统计</div>
+          <div class="panel">
+            <table>
+              <thead>
+                <tr>
+                  <th>Evaluation Name</th>
+                  <th>总数</th>
+                  <th>👍</th>
+                  <th>👎</th>
+                </tr>
+              </thead>
+              <tbody id="evalTbody">
+                <tr><td colspan="4" class="muted">未加载 message_feedback.json</td></tr>
+              </tbody>
+            </table>
+            <div class="small muted" style="margin-top:10px">
+              说明：不同导出版本字段可能略有差异，这里做了容错匹配，统计为“近似参考”。
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="small muted" style="margin-bottom:8px">带反馈标记的消息（近似匹配）</div>
+          <div class="messages" id="feedbackMsgList" style="max-height:420px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-settings" style="display:none">
+      <div class="setting">
+        <label>顶部标题</label>
+        <input id="setTitle" type="text" placeholder="聊天记录查看器 · 合体版" />
+        <button class="btn" id="saveTitle">保存</button>
+      </div>
+      <div class="setting">
+        <label>User 名称</label>
+        <input id="setUserName" type="text" placeholder="User" />
+      </div>
+      <div class="setting">
+        <label>GPT 名称</label>
+        <input id="setBotName" type="text" placeholder="Assistant" />
+      </div>
+      <div class="setting">
+        <label>重点色</label>
+        <input id="setAccent" type="text" placeholder="#4c6fff" />
+        <button class="btn" id="applyAccent">应用</button>
+      </div>
+      <div class="setting">
+        <div class="notice">
+          这些设置只影响本地显示，不会修改原始聊天记录内容。
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      合体版仍然保持“能用、好懂、手机友好”的原则。之后要加更重的统计，我们再开“高级抽屉”。
+    </footer>
   </div>
-
-  <div class="card" id="summaryCard" style="display:none;">
-    <div class="section-title">
-      <span>总体统计</span>
-      <span class="sub" id="summaryHint"></span>
-    </div>
-    <div class="summary-grid">
-      <div class="pill">
-        <span class="pill-label">会话数</span>
-        <span class="pill-value" id="convCount">-</span>
-      </div>
-      <div class="pill">
-        <span class="pill-label">总消息数</span>
-        <span class="pill-value" id="msgCount">-</span>
-      </div>
-      <div class="pill">
-        <span class="pill-label">助手消息数</span>
-        <span class="pill-value" id="assistantCount">-</span>
-      </div>
-      <div class="pill">
-        <span class="pill-label">不同模型数量</span>
-        <span class="pill-value" id="modelCount">-</span>
-      </div>
-      <div class="pill">
-        <span class="pill-label">总字数（去掉空白）</span>
-        <span class="pill-value" id="totalChars">-</span>
-      </div>
-      <div class="pill">
-        <span class="pill-label">点赞次数 👍</span>
-        <span class="pill-value" id="thumbsUpCount">-</span>
-      </div>
-      <div class="pill">
-        <span class="pill-label">点踩次数 👎</span>
-        <span class="pill-value" id="thumbsDownCount">-</span>
-      </div>
-      <div class="pill">
-        <span class="pill-label">AB 评估项数量</span>
-        <span class="pill-value" id="evalCount">-</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="card" id="modelsCard" style="display:none;">
-    <div class="section-title">
-      <span>模型使用统计</span>
-      <span class="sub">按 model_slug 统计助手消息数与会话数</span>
-    </div>
-    <table class="model-table" id="modelTable">
-      <thead>
-        <tr>
-          <th>模型</th>
-          <th>助手消息数</th>
-          <th>涉及会话数</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  </div>
-
-  <div class="card" id="abCard" style="display:none;">
-    <div class="section-title">
-      <span>AB 评估统计</span>
-      <span class="sub">按 evaluation_name 汇总点赞/点踩</span>
-    </div>
-    <table class="ab-table" id="abTable">
-      <thead>
-        <tr>
-          <th>评估名称</th>
-          <th>👍</th>
-          <th>👎</th>
-          <th>总数</th>
-          <th>好评率</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-    <div class="tips" id="abHint" style="margin-top:4px;"></div>
-  </div>
-
-  <div class="card" id="convosCard" style="display:none;">
-    <div class="section-title">
-      <span>会话列表</span>
-      <span class="sub">点开查看每条消息的模型、字数与反馈</span>
-    </div>
-    <div class="filters">
-      <label>
-        模型：
-        <select id="modelFilter">
-          <option value="">全部</option>
-        </select>
-      </label>
-      <label>
-        只看系统：
-        <input type="checkbox" id="systemOnly" />
-      </label>
-      <label>
-        只看有反馈：
-        <input type="checkbox" id="feedbackOnly" />
-      </label>
-      <input type="search" id="keywordFilter" placeholder="按标题 / 消息内容搜索" />
-    </div>
-    <div class="conversations-list" id="convosList"></div>
-  </div>
-
-  <script>
-    const convInput = document.getElementById('convInput');
-    const fbInput = document.getElementById('fbInput');
-    const errorEl = document.getElementById('error');
-    const statusConvEl = document.getElementById('statusConv');
-    const statusFbEl = document.getElementById('statusFb');
-
-    const summaryCard = document.getElementById('summaryCard');
-    const modelsCard = document.getElementById('modelsCard');
-    const abCard = document.getElementById('abCard');
-    const convosCard = document.getElementById('convosCard');
-
-    const convCountEl = document.getElementById('convCount');
-    const msgCountEl = document.getElementById('msgCount');
-    const assistantCountEl = document.getElementById('assistantCount');
-    const modelCountEl = document.getElementById('modelCount');
-    const totalCharsEl = document.getElementById('totalChars');
-    const thumbsUpCountEl = document.getElementById('thumbsUpCount');
-    const thumbsDownCountEl = document.getElementById('thumbsDownCount');
-    const evalCountEl = document.getElementById('evalCount');
-    const summaryHintEl = document.getElementById('summaryHint');
-
-    const modelTableBody = document.querySelector('#modelTable tbody');
-    const abTableBody = document.querySelector('#abTable tbody');
-    const abHintEl = document.getElementById('abHint');
-
-    const convosListEl = document.getElementById('convosList');
-    const modelFilterEl = document.getElementById('modelFilter');
-    const systemOnlyEl = document.getElementById('systemOnly');
-    const feedbackOnlyEl = document.getElementById('feedbackOnly');
-    const keywordFilterEl = document.getElementById('keywordFilter');
-
-    let convLoaded = false;
-    let fbLoaded = false;
-
-    let globalConversations = []; // {id,title,createdAt,chars,messages:[]}
-    let globalModels = new Set();
-    let globalModelStats = {}; // model -> {assistantCount, convoIds:Set}
-    let totalMessages = 0;
-    let totalAssistant = 0;
-    let totalChars = 0;
-
-    let globalFeedbacks = []; // 原始 feedback
-    let feedbackStats = {
-      thumbsUp: 0,
-      thumbsDown: 0,
-      byEval: {} // evalName -> {up,down}
-    };
-    // 以 message 为维度做索引：key = convId + "|" + msgIdKey
-    let feedbackIndex = {}; // key -> [{rating, evaluation_name, created_at}]
-
-    function showError(msg) {
-      errorEl.textContent = msg;
-      errorEl.classList.remove('hidden');
-    }
-    function clearError() {
-      errorEl.textContent = '';
-      errorEl.classList.add('hidden');
-    }
-
-    function formatTime(sec) {
-      if (!sec || typeof sec !== 'number') return '';
-      try {
-        const d = new Date(sec * 1000);
-        return d.toLocaleString();
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function countChars(text) {
-      if (!text) return 0;
-      return String(text).replace(/\s/g, '').length;
-    }
-
-    function safeText(str) {
-      if (str == null) return '';
-      return String(str);
-    }
-
-    function extractConversations(raw) {
-      let arr = [];
-      if (Array.isArray(raw)) {
-        arr = raw;
-      } else if (raw && Array.isArray(raw.conversations)) {
-        arr = raw.conversations;
-      } else if (raw && Array.isArray(raw.items)) {
-        arr = raw.items;
-      } else {
-        throw new Error('无法识别 conversations.json 的结构：顶层不是数组，也没有 conversations / items 数组。');
-      }
-      return arr;
-    }
-
-    function parseConversations(text) {
-      const raw = JSON.parse(text);
-      const convos = extractConversations(raw);
-
-      const parsed = [];
-      const modelStats = {};
-      let msgTotal = 0;
-      let asTotal = 0;
-      let charTotal = 0;
-
-      for (let i = 0; i < convos.length; i++) {
-        const conv = convos[i];
-        if (!conv || !conv.mapping) continue;
-
-        const convId = conv.id || String(i);
-        const mapping = conv.mapping;
-        const nodes = Object.values(mapping);
-        const messages = [];
-        let convChars = 0;
-
-        for (const node of nodes) {
-          const msg = node && node.message;
-          if (!msg || !msg.content) continue;
-
-          const role = msg.author && msg.author.role ? msg.author.role : 'unknown';
-
-          let parts = msg.content.parts;
-          if (parts == null) continue;
-          if (!Array.isArray(parts)) {
-            parts = [String(parts)];
-          }
-          const textJoined = parts.join('\n\n');
-          const createTime = typeof msg.create_time === 'number' ? msg.create_time : null;
-          const meta = msg.metadata || {};
-          const model = meta.model_slug || meta.default_model_slug || conv.default_model_slug || '';
-          const messageType = meta.message_type || '';
-          const isSystem = role === 'system' || messageType === 'system';
-
-          // 尝试拿 messageId 和 nodeId，方便和 feedback 对上
-          const msgId = msg.id || null;
-          const nodeId = node.id || null;
-
-          const charCount = countChars(textJoined);
-          convChars += charCount;
-          charTotal += charCount;
-
-          messages.push({
-            role,
-            text: textJoined,
-            createTime,
-            model,
-            isSystem,
-            charCount,
-            msgId,
-            nodeId
-          });
-
-          msgTotal += 1;
-          if (role === 'assistant') {
-            asTotal += 1;
-            if (model) {
-              globalModels.add(model);
-              if (!modelStats[model]) {
-                modelStats[model] = { assistantCount: 0, convoIds: new Set() };
-              }
-              modelStats[model].assistantCount += 1;
-              modelStats[model].convoIds.add(convId);
-            }
-          }
-        }
-
-        if (messages.length === 0) continue;
-
-        messages.sort((a, b) => {
-          if (a.createTime == null && b.createTime == null) return 0;
-          if (a.createTime == null) return 1;
-          if (b.createTime == null) return -1;
-          return a.createTime - b.createTime;
-        });
-
-        const title = conv.title || ('未命名会话 #' + (i + 1));
-        const createdAt = conv.create_time || (messages[0] && messages[0].createTime) || null;
-
-        parsed.push({
-          id: convId,
-          title,
-          createdAt,
-          chars: convChars,
-          messages
-        });
-      }
-
-      return { parsed, modelStats, totalMessages: msgTotal, totalAssistant: asTotal, totalChars: charTotal };
-    }
-
-    function parseFeedback(text) {
-      const raw = JSON.parse(text);
-      if (!Array.isArray(raw)) {
-        throw new Error('message_feedback.json 顶层不是数组。');
-      }
-      const all = [];
-      let up = 0;
-      let down = 0;
-      const byEval = {};
-
-      raw.forEach((item) => {
-        if (!item) return;
-        const rating = item.rating || item.vote || '';
-        const evalName = item.evaluation_name || (item.metadata && item.metadata.evaluation_name) || '';
-        const convId = item.conversation_id || item.conversationId || '';
-        const msgId = item.message_id || item.messageId || '';
-        const createdAt = item.created_at || item.createdAt || null;
-
-        const normRating = (rating === 'thumbs_up' || rating === 'up' || rating === 'positive') ? 'up'
-          : (rating === 'thumbs_down' || rating === 'down' || rating === 'negative') ? 'down'
-          : '';
-
-        if (normRating === 'up') up += 1;
-        if (normRating === 'down') down += 1;
-
-        if (evalName) {
-          if (!byEval[evalName]) {
-            byEval[evalName] = { up: 0, down: 0 };
-          }
-          if (normRating === 'up') byEval[evalName].up += 1;
-          if (normRating === 'down') byEval[evalName].down += 1;
-        }
-
-        all.push({
-          rating: normRating,
-          evaluation_name: evalName,
-          conversation_id: convId,
-          message_id: msgId,
-          created_at: createdAt
-        });
-      });
-
-      return {
-        feedbacks: all,
-        stats: {
-          thumbsUp: up,
-          thumbsDown: down,
-          byEval
-        }
-      };
-    }
-
-    function buildFeedbackIndex() {
-      feedbackIndex = {};
-      if (!globalFeedbacks || globalFeedbacks.length === 0) return;
-      globalFeedbacks.forEach((fb) => {
-        if (!fb.conversation_id || !fb.message_id) return;
-        const key = fb.conversation_id + '|' + fb.message_id;
-        if (!feedbackIndex[key]) feedbackIndex[key] = [];
-        feedbackIndex[key].push(fb);
-      });
-    }
-
-    function renderSummary() {
-      summaryCard.style.display = 'block';
-      convosCard.style.display = 'block';
-
-      convCountEl.textContent = globalConversations.length;
-      msgCountEl.textContent = totalMessages;
-      assistantCountEl.textContent = totalAssistant;
-      modelCountEl.textContent = Object.keys(globalModelStats).length;
-      totalCharsEl.textContent = totalChars;
-
-      if (fbLoaded) {
-        thumbsUpCountEl.textContent = feedbackStats.thumbsUp;
-        thumbsDownCountEl.textContent = feedbackStats.thumbsDown;
-        evalCountEl.textContent = Object.keys(feedbackStats.byEval).length;
-      } else {
-        thumbsUpCountEl.textContent = '-';
-        thumbsDownCountEl.textContent = '-';
-        evalCountEl.textContent = '-';
-      }
-
-      if (globalConversations.length > 0) {
-        const firstTime = globalConversations[0].createdAt || (globalConversations[0].messages[0] && globalConversations[0].messages[0].createTime);
-        summaryHintEl.textContent = firstTime ? ('最早记录时间：' + formatTime(firstTime)) : '';
-      } else {
-        summaryHintEl.textContent = '';
-      }
-    }
-
-    function renderModels() {
-      modelsCard.style.display = 'block';
-      modelTableBody.innerHTML = '';
-      modelFilterEl.innerHTML = '<option value="">全部</option>';
-
-      const models = Object.keys(globalModelStats).sort();
-      if (models.length === 0) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 3;
-        td.textContent = '目前没有在 metadata 中标出 model_slug 的助手消息。';
-        tr.appendChild(td);
-        modelTableBody.appendChild(tr);
-        return;
-      }
-
-      models.forEach((m) => {
-        const row = globalModelStats[m];
-        const tr = document.createElement('tr');
-        const tdModel = document.createElement('td');
-        tdModel.textContent = m;
-        const tdCount = document.createElement('td');
-        tdCount.textContent = row.assistantCount;
-        const tdConvos = document.createElement('td');
-        tdConvos.textContent = row.convoIds.size;
-        tr.appendChild(tdModel);
-        tr.appendChild(tdCount);
-        tr.appendChild(tdConvos);
-        modelTableBody.appendChild(tr);
-
-        const opt = document.createElement('option');
-        opt.value = m;
-        opt.textContent = m;
-        modelFilterEl.appendChild(opt);
-      });
-    }
-
-    function renderAB() {
-      abTableBody.innerHTML = '';
-      if (!fbLoaded) {
-        abCard.style.display = 'none';
-        abHintEl.textContent = '';
-        return;
-      }
-      abCard.style.display = 'block';
-
-      const evalNames = Object.keys(feedbackStats.byEval).sort();
-      if (evalNames.length === 0) {
-        const tr = document.createElement('tr');
-        const td = document.createElement('td');
-        td.colSpan = 5;
-        td.textContent = '当前点赞数据中没有 evaluation_name（AB 评估名称）。';
-        tr.appendChild(td);
-        abTableBody.appendChild(tr);
-        abHintEl.textContent = '提示：只有带 evaluation_name 的记录才会出现在这里，普通随手点的👍👎不会有分组。';
-        return;
-      }
-
-      evalNames.forEach((name) => {
-        const st = feedbackStats.byEval[name];
-        const total = st.up + st.down;
-        const ratio = total > 0 ? Math.round((st.up / total) * 100) + '%' : '-';
-        const tr = document.createElement('tr');
-
-        const tdName = document.createElement('td');
-        tdName.textContent = name;
-
-        const tdUp = document.createElement('td');
-        tdUp.textContent = st.up;
-
-        const tdDown = document.createElement('td');
-        tdDown.textContent = st.down;
-
-        const tdTotal = document.createElement('td');
-        tdTotal.textContent = total;
-
-        const tdRatio = document.createElement('td');
-        tdRatio.textContent = ratio;
-
-        tr.appendChild(tdName);
-        tr.appendChild(tdUp);
-        tr.appendChild(tdDown);
-        tr.appendChild(tdTotal);
-        tr.appendChild(tdRatio);
-        abTableBody.appendChild(tr);
-      });
-
-      abHintEl.textContent = '注意：有些反馈可能没有 evaluation_name（比如普通用户随手点的），它们只计入总👍👎，不会出现在 AB 列表里。';
-    }
-
-    function renderConversations() {
-      const modelFilter = modelFilterEl.value;
-      const systemOnly = systemOnlyEl.checked;
-      const feedbackOnly = feedbackOnlyEl.checked;
-      const keyword = keywordFilterEl.value.trim().toLowerCase();
-
-      convosListEl.innerHTML = '';
-
-      const filtered = globalConversations.filter((conv) => {
-        const titleHit = conv.title.toLowerCase().includes(keyword);
-        let textHit = false;
-        if (keyword) {
-          for (const msg of conv.messages) {
-            if (safeText(msg.text).toLowerCase().includes(keyword)) {
-              textHit = true;
-              break;
-            }
-          }
-        }
-        if (keyword && !titleHit && !textHit) return false;
-
-        if (!modelFilter && !systemOnly && !feedbackOnly) return true;
-
-        return conv.messages.some((msg) => {
-          if (modelFilter && msg.model !== modelFilter) return false;
-          if (systemOnly && !msg.isSystem) return false;
-          if (feedbackOnly && !hasFeedback(conv.id, msg)) return false;
-          return true;
-        });
-      });
-
-      if (filtered.length === 0) {
-        const p = document.createElement('p');
-        p.className = 'tips';
-        p.textContent = '没有匹配当前过滤条件的会话。可以尝试清空搜索或更换筛选。';
-        convosListEl.appendChild(p);
-        return;
-      }
-
-      filtered.forEach((conv, idx) => {
-        const details = document.createElement('details');
-        details.className = 'convo';
-        if (idx === 0) details.open = true;
-
-        const summary = document.createElement('summary');
-
-        const titleRow = document.createElement('div');
-        titleRow.className = 'convo-title-row';
-
-        const titleDiv = document.createElement('div');
-        titleDiv.className = 'convo-title';
-        titleDiv.textContent = conv.title;
-        titleRow.appendChild(titleDiv);
-
-        const metaDiv = document.createElement('div');
-        metaDiv.className = 'convo-meta';
-        const msgCountSpan = document.createElement('span');
-        msgCountSpan.textContent = conv.messages.length + ' 条消息';
-        metaDiv.appendChild(msgCountSpan);
-
-        const charSpan = document.createElement('span');
-        charSpan.textContent = '字数：' + conv.chars;
-        metaDiv.appendChild(charSpan);
-
-        if (fbLoaded) {
-          let fbCountInConv = 0;
-          conv.messages.forEach((msg) => {
-            if (hasFeedback(conv.id, msg)) fbCountInConv++;
-          });
-          if (fbCountInConv > 0) {
-            const fbSpan = document.createElement('span');
-            fbSpan.textContent = fbCountInConv + ' 条消息被👍👎过';
-            metaDiv.appendChild(fbSpan);
-          }
-        }
-
-        titleRow.appendChild(metaDiv);
-        summary.appendChild(titleRow);
-
-        const timeRow = document.createElement('div');
-        timeRow.className = 'convo-meta';
-        const timeSpan = document.createElement('span');
-        timeSpan.textContent = conv.createdAt ? formatTime(conv.createdAt) : '';
-        timeRow.appendChild(timeSpan);
-
-        const modelsInConv = Array.from(
-          new Set(conv.messages.map(m => m.model).filter(Boolean))
-        );
-        if (modelsInConv.length > 0) {
-          const mSpan = document.createElement('span');
-          mSpan.textContent = '模型：' + modelsInConv.join(', ');
-          timeRow.appendChild(mSpan);
-        }
-
-        summary.appendChild(timeRow);
-        details.appendChild(summary);
-
-        const body = document.createElement('div');
-        body.className = 'convo-body';
-
-        conv.messages.forEach((msg) => {
-          if (modelFilter && msg.model !== modelFilter) return;
-          if (systemOnly && !msg.isSystem) return;
-          if (feedbackOnly && !hasFeedback(conv.id, msg)) return;
-
-          const row = document.createElement('div');
-          row.className = 'msg-row';
-          if (msg.isSystem) row.classList.add('msg-system');
-          else if (msg.role === 'assistant') row.classList.add('msg-assistant');
-          else if (msg.role === 'user') row.classList.add('msg-user');
-
-          const header = document.createElement('div');
-          header.className = 'msg-header';
-
-          const left = document.createElement('div');
-          left.className = 'msg-role';
-
-          const badge = document.createElement('span');
-          badge.className = 'badge-pill small ' +
-            (msg.isSystem ? 'system' : (msg.role === 'assistant' ? 'assistant' : (msg.role === 'user' ? 'user' : '')));
-          badge.textContent = msg.isSystem ? 'SYSTEM' : msg.role.toUpperCase();
-          left.appendChild(badge);
-
-          if (msg.model) {
-            const mSpan = document.createElement('span');
-            mSpan.className = 'msg-model';
-            mSpan.textContent = msg.model;
-            left.appendChild(mSpan);
-          }
-
-          header.appendChild(left);
-
-          const right = document.createElement('div');
-          right.className = 'msg-time';
-          right.textContent = msg.createTime ? formatTime(msg.createTime) : '';
-          header.appendChild(right);
-
-          row.appendChild(header);
-
-          const extra = document.createElement('div');
-          extra.className = 'msg-extra';
-          const charSpanMsg = document.createElement('span');
-          charSpanMsg.textContent = '字数：' + msg.charCount;
-          extra.appendChild(charSpanMsg);
-
-          if (fbLoaded) {
-            const fbList = getFeedback(conv.id, msg);
-            if (fbList && fbList.length > 0) {
-              const upCount = fbList.filter(f => f.rating === 'up').length;
-              const downCount = fbList.filter(f => f.rating === 'down').length;
-              const fbSpan = document.createElement('span');
-              fbSpan.className = 'feedback-pill';
-              if (upCount > 0) {
-                const upBadge = document.createElement('span');
-                upBadge.className = 'badge-pill small good';
-                upBadge.textContent = '👍 ' + upCount;
-                fbSpan.appendChild(upBadge);
-              }
-              if (downCount > 0) {
-                const downBadge = document.createElement('span');
-                downBadge.className = 'badge-pill small bad';
-                downBadge.textContent = '👎 ' + downCount;
-                fbSpan.appendChild(downBadge);
-              }
-
-              const evalNames = Array.from(
-                new Set(fbList.map(f => f.evaluation_name).filter(Boolean))
-              );
-              if (evalNames.length > 0) {
-                const evalSpan = document.createElement('span');
-                evalSpan.textContent = '评估：' + evalNames.join(', ');
-                extra.appendChild(evalSpan);
-              }
-
-              extra.appendChild(fbSpan);
-            }
-          }
-
-          row.appendChild(extra);
-
-          const textDiv = document.createElement('div');
-          textDiv.className = 'msg-text';
-          textDiv.textContent = msg.text;
-          row.appendChild(textDiv);
-
-          body.appendChild(row);
-        });
-
-        if (!body.hasChildNodes()) {
-          const empty = document.createElement('div');
-          empty.className = 'msg-row';
-          empty.innerHTML = '<span class="tips">该会话中没有符合当前筛选条件的消息。</span>';
-          body.appendChild(empty);
-        }
-
-        details.appendChild(body);
-        convosListEl.appendChild(details);
-      });
-    }
-
-    function hasFeedback(convId, msg) {
-      if (!fbLoaded) return false;
-      const list = getFeedback(convId, msg);
-      return !!(list && list.length);
-    }
-
-    function getFeedback(convId, msg) {
-      if (!fbLoaded) return [];
-      const keys = [];
-      if (msg.msgId) keys.push(convId + '|' + msg.msgId);
-      if (msg.nodeId) keys.push(convId + '|' + msg.nodeId);
-      const result = [];
-      keys.forEach((k) => {
-        if (feedbackIndex[k]) {
-          result.push.apply(result, feedbackIndex[k]);
-        }
-      });
-      return result;
-    }
-
-    function handleConvFile(file) {
-      clearError();
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const text = e.target.result;
-          const { parsed, modelStats, totalMessages: tm, totalAssistant: ta, totalChars: tc } = parseConversations(text);
-          globalConversations = parsed;
-          globalModelStats = modelStats;
-          totalMessages = tm;
-          totalAssistant = ta;
-          totalChars = tc;
-          convLoaded = true;
-
-          statusConvEl.textContent = '聊天记录：已加载 ' + parsed.length + ' 个会话';
-          statusConvEl.classList.remove('missing');
-          statusConvEl.classList.add('ready');
-
-          if (!fbLoaded) {
-            thumbsUpCountEl.textContent = '-';
-            thumbsDownCountEl.textContent = '-';
-            evalCountEl.textContent = '-';
-          }
-
-          renderSummary();
-          renderModels();
-          renderConversations();
-        } catch (err) {
-          console.error(err);
-          showError('解析 conversations.json 失败：' + (err.message || err.toString()));
-          convLoaded = false;
-          statusConvEl.textContent = '聊天记录：解析失败';
-          statusConvEl.classList.remove('ready');
-          statusConvEl.classList.add('missing');
-        }
-      };
-      reader.onerror = function () {
-        showError('读取 conversations.json 文件失败。');
-      };
-      reader.readAsText(file, 'utf-8');
-    }
-
-    function handleFbFile(file) {
-      clearError();
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const text = e.target.result;
-          const { feedbacks, stats } = parseFeedback(text);
-          globalFeedbacks = feedbacks;
-          feedbackStats = stats;
-          fbLoaded = true;
-          buildFeedbackIndex();
-
-          statusFbEl.textContent = '点赞数据：已加载 ' + feedbacks.length + ' 条记录';
-          statusFbEl.classList.remove('missing');
-          statusFbEl.classList.add('ready');
-
-          if (convLoaded) {
-            renderSummary();
-            renderAB();
-            renderConversations();
-          } else {
-            renderAB();
-          }
-        } catch (err) {
-          console.error(err);
-          showError('解析 message_feedback.json 失败：' + (err.message || err.toString()));
-          fbLoaded = false;
-          statusFbEl.textContent = '点赞数据：解析失败';
-          statusFbEl.classList.remove('ready');
-          statusFbEl.classList.add('missing');
-        }
-      };
-      reader.onerror = function () {
-        showError('读取 message_feedback.json 文件失败。');
-      };
-      reader.readAsText(file, 'utf-8');
-    }
-
-    convInput.addEventListener('change', function () {
-      const file = this.files && this.files[0];
-      if (!file) return;
-      handleConvFile(file);
-    });
-
-    fbInput.addEventListener('change', function () {
-      const file = this.files && this.files[0];
-      if (!file) return;
-      handleFbFile(file);
-    });
-
-    modelFilterEl.addEventListener('change', renderConversations);
-    systemOnlyEl.addEventListener('change', renderConversations);
-    feedbackOnlyEl.addEventListener('change', renderConversations);
-    keywordFilterEl.addEventListener('input', function () {
-      clearTimeout(keywordFilterEl._timer);
-      keywordFilterEl._timer = setTimeout(renderConversations, 200);
-    });
-  </script>
+</main>
 
 <script>
-  // Register service worker for offline-friendly shell (optional)
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+const state = {
+  raw: null,
+  conversations: [],
+  messages: [],
+  byConv: new Map(),
+  byDate: new Map(),
+  dateMeta: new Map(),
+  selectedConvId: null,
+  selectedDate: null,
+  viewYear: null,
+  viewMonth: null,
+
+  // settings
+  userName: "User",
+  botName: "Assistant",
+  dayHintExpanded: false,
+
+  // analytics
+  feedbackRaw: null,
+  feedbackIndex: new Map(), // key convId|msgId -> [{rating, evalName, createdAt}]
+  thumbsUp: 0,
+  thumbsDown: 0,
+  evalStats: {}, // evalName -> {total, up, down}
+  modelStats: {}, // model -> {assistantCount, convoSet}
+};
+
+const pad2 = n => String(n).padStart(2,"0");
+const toDateKey = (ts) => {
+  let ms = ts;
+  if (typeof ts === "number" && ts < 10000000000) ms = ts * 1000;
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+};
+const toTimeStr = (ts) => {
+  let ms = ts;
+  if (typeof ts === "number" && ts < 10000000000) ms = ts * 1000;
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+};
+const safeText = (v) => {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  try { return JSON.stringify(v); } catch { return String(v); }
+};
+const countChars = (s) => (s || "").length;
+
+const extractTextFromContent = (content) => {
+  if (!content) return "";
+  if (typeof content === "string") return content;
+  if (content.parts && Array.isArray(content.parts)) {
+    return content.parts.map(p => typeof p === "string" ? p : safeText(p)).join("");
+  }
+  if (Array.isArray(content)) {
+    return content.map(x => safeText(x)).join("");
+  }
+  return safeText(content);
+};
+
+function normalizeConversations(json){
+  if (!Array.isArray(json)) return [];
+  return json.map((c, idx) => {
+    const id = c.id || c.conversation_id || `conv_${idx}`;
+    const title = c.title || c.name || "未命名会话";
+    const create_time = c.create_time || c.created_at || c.createTime || null;
+    const update_time = c.update_time || c.updated_at || c.updateTime || null;
+    const default_model_slug = c.default_model_slug || c.model_slug || "";
+    return { id, title, create_time, update_time, default_model_slug, _raw: c };
+  });
+}
+
+function flattenMessages(conv){
+  const c = conv._raw || conv;
+  const nodes = c.mapping || c.messages || c.chat_messages;
+  const out = [];
+
+  if (nodes && typeof nodes === "object" && !Array.isArray(nodes)) {
+    for (const [nodeId, node] of Object.entries(nodes)) {
+      const msg = node?.message;
+      if (!msg) continue;
+      const role = msg?.author?.role || msg?.author?.name || msg?.role || "unknown";
+      const ts = msg?.create_time ?? msg?.created_at ?? msg?.timestamp ?? node?.create_time ?? null;
+      const meta = msg?.metadata || {};
+      const model = meta.model_slug || meta.default_model_slug || conv.default_model_slug || "";
+      const content = extractTextFromContent(msg?.content);
+      if (!content && role === "system") continue;
+      out.push({
+        id: msg.id || nodeId,
+        nodeId,
+        convId: conv.id,
+        role,
+        ts,
+        model,
+        content,
+        charCount: countChars(content),
+      });
+    }
+  }
+
+  if (Array.isArray(nodes)) {
+    nodes.forEach((msg, i) => {
+      const role = msg?.author?.role || msg?.role || "unknown";
+      const ts = msg?.create_time ?? msg?.created_at ?? msg?.timestamp ?? null;
+      const meta = msg?.metadata || {};
+      const model = meta.model_slug || meta.default_model_slug || conv.default_model_slug || "";
+      const content = extractTextFromContent(msg?.content ?? msg?.text ?? msg?.message);
+      out.push({
+        id: msg.id || `${conv.id}_${i}`,
+        nodeId: msg.node_id || null,
+        convId: conv.id,
+        role,
+        ts,
+        model,
+        content,
+        charCount: countChars(content),
+      });
     });
   }
-</script>
 
+  const filtered = out.filter(m => m.ts != null && m.content != null);
+  filtered.sort((a,b) => (a.ts||0) - (b.ts||0));
+  return filtered;
+}
+
+function buildIndexes(){
+  state.messages = [];
+  state.byConv = new Map();
+  state.byDate = new Map();
+  state.dateMeta = new Map();
+  state.modelStats = {};
+
+  for (const conv of state.conversations) {
+    const msgs = flattenMessages(conv);
+    state.byConv.set(conv.id, msgs);
+    state.messages.push(...msgs);
+
+    // model stats only count assistant
+    for (const m of msgs){
+      const r = String(m.role||"").toLowerCase();
+      if (r === "assistant" || r === "gpt"){
+        const model = m.model || "unknown";
+        if (!state.modelStats[model]){
+          state.modelStats[model] = { assistantCount: 0, convoSet: new Set() };
+        }
+        state.modelStats[model].assistantCount += 1;
+        state.modelStats[model].convoSet.add(conv.id);
+      }
+    }
+  }
+
+  for (const m of state.messages) {
+    const key = toDateKey(m.ts);
+    if (!key) continue;
+    if (!state.byDate.has(key)) state.byDate.set(key, []);
+    state.byDate.get(key).push(m);
+
+    if (!state.dateMeta.has(key)) {
+      state.dateMeta.set(key, { msgCount: 0, convSet: new Set() });
+    }
+    const meta = state.dateMeta.get(key);
+    meta.msgCount += 1;
+    meta.convSet.add(m.convId);
+  }
+
+  for (const [k, arr] of state.byDate.entries()) {
+    arr.sort((a,b) => (a.ts||0) - (b.ts||0));
+  }
+}
+
+/** Tabs + remember last tab */
+const tabButtons = [...document.querySelectorAll(".tab")];
+function showTab(name){
+  tabButtons.forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll("section.panel[id^='tab-']").forEach(sec => {
+    sec.style.display = sec.id === `tab-${name}` ? "" : "none";
+  });
+  try{ localStorage.setItem("cv_last_tab", name); }catch{}
+}
+document.getElementById("tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tab");
+  if (!btn) return;
+  showTab(btn.dataset.tab);
+});
+function restoreLastTab(){
+  try{
+    const t = localStorage.getItem("cv_last_tab");
+    if (t && ["overview","conversations","calendar","search","analytics","settings"].includes(t)){
+      showTab(t);
+    }
+  }catch{}
+}
+
+/** Overview */
+function renderOverview(){
+  const convCount = state.conversations.length;
+  const msgCount = state.messages.length;
+  const asCount = state.messages.filter(m => {
+    const r = String(m.role||"").toLowerCase();
+    return r === "assistant" || r === "gpt";
+  }).length;
+  const dayCount = state.dateMeta.size;
+  const modelCount = Object.keys(state.modelStats).length;
+
+  document.getElementById("statConvs").textContent = convCount ? String(convCount) : "-";
+  document.getElementById("statMsgs").textContent = msgCount ? String(msgCount) : "-";
+  document.getElementById("statAsst").textContent = msgCount ? String(asCount) : "-";
+  document.getElementById("statDays").textContent = dayCount ? String(dayCount) : "-";
+  document.getElementById("statModels").textContent = modelCount ? String(modelCount) : "-";
+
+  document.getElementById("statUp").textContent = state.feedbackRaw ? String(state.thumbsUp) : "-";
+  document.getElementById("statDown").textContent = state.feedbackRaw ? String(state.thumbsDown) : "-";
+  document.getElementById("statEvalGroups").textContent = state.feedbackRaw ? String(Object.keys(state.evalStats||{}).length) : "-";
+}
+
+/** Conversations */
+function renderConvList(){
+  const box = document.getElementById("convList");
+  box.innerHTML = "";
+  const sorted = [...state.conversations].sort((a,b) => {
+    const ta = a.update_time ?? a.create_time ?? 0;
+    const tb = b.update_time ?? b.create_time ?? 0;
+    return (tb||0) - (ta||0);
+  });
+
+  for (const conv of sorted) {
+    const msgs = state.byConv.get(conv.id) || [];
+    const lastTs = msgs.length ? msgs[msgs.length-1].ts : (conv.update_time || conv.create_time || null);
+    const firstTs = msgs.length ? msgs[0].ts : null;
+    const item = document.createElement("div");
+    item.className = "conv-item" + (state.selectedConvId === conv.id ? " active" : "");
+    item.dataset.id = conv.id;
+
+    item.innerHTML = `
+      <div class="conv-title">${escapeHtml(conv.title || "未命名会话")}</div>
+      <div class="conv-meta">
+        <span>消息 ${msgs.length}</span>
+        ${conv.default_model_slug ? `<span>模型 ${escapeHtml(conv.default_model_slug)}</span>` : ""}
+        ${firstTs ? `<span>起 ${toDateKey(firstTs)}</span>` : ""}
+        ${lastTs ? `<span>止 ${toDateKey(lastTs)}</span>` : ""}
+      </div>
+    `;
+    item.addEventListener("click", () => {
+      state.selectedConvId = conv.id;
+      renderConvList();
+      renderMsgList(conv.id);
+      showTab("conversations");
+    });
+    box.appendChild(item);
+  }
+}
+
+function roleLabel(role){
+  if (!role) return "UNKNOWN";
+  const r = String(role).toLowerCase();
+  if (r === "user") return state.userName || "User";
+  if (r === "assistant" || r === "gpt") return state.botName || "Assistant";
+  if (r === "system") return "System";
+  return role;
+}
+
+function getFeedbackForMessage(convId, msgId){
+  if (!convId || !msgId) return [];
+  const key = convId + "|" + msgId;
+  return state.feedbackIndex.get(key) || [];
+}
+
+function renderMsgList(convId){
+  const box = document.getElementById("msgList");
+  box.innerHTML = "";
+  const msgs = state.byConv.get(convId) || [];
+  if (!msgs.length){
+    box.innerHTML = `<div class="small muted">该会话暂无可解析消息。</div>`;
+    return;
+  }
+  for (const m of msgs) {
+    const fbs = state.feedbackRaw ? getFeedbackForMessage(m.convId, m.id) : [];
+    const likedUp = fbs.some(f => f.rating === "up");
+    const likedDown = fbs.some(f => f.rating === "down");
+    const likeClass = likedUp ? " like" : "";
+    const tags = [];
+    if (likedUp) tags.push(`<span class="tag up">👍</span>`);
+    if (likedDown) tags.push(`<span class="tag down">👎</span>`);
+    if (m.model) tags.push(`<span class="pill" style="margin-left:6px">${escapeHtml(m.model)}</span>`);
+
+    const div = document.createElement("div");
+    div.className = "msg" + likeClass;
+    div.innerHTML = `
+      <div>
+        <span class="role">${escapeHtml(roleLabel(m.role))}</span>
+        <span class="time">${toDateKey(m.ts)} ${toTimeStr(m.ts)}</span>
+        ${tags.join("")}
+      </div>
+      <div class="content">${escapeHtml(m.content || "")}</div>
+    `;
+    box.appendChild(div);
+  }
+}
+
+/** Calendar */
+const weekdayNames = ["日","一","二","三","四","五","六"];
+function renderWeekdays(){
+  const w = document.getElementById("weekdays");
+  w.innerHTML = "";
+  weekdayNames.forEach(n => {
+    const d = document.createElement("div");
+    d.className = "weekday";
+    d.textContent = n;
+    w.appendChild(d);
+  });
+}
+
+function getMonthMatrix(year, month){
+  const first = new Date(year, month, 1);
+  const startDow = first.getDay();
+  const start = new Date(year, month, 1 - startDow);
+  const cells = [];
+  for (let i=0;i<42;i++){
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate()+i);
+    cells.push({ date: d, inMonth: d.getMonth() === month });
+  }
+  return cells;
+}
+function keyFromDateObj(d){
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+}
+
+function getMonthMaxMsgCount(year, month){
+  let max = 0;
+  for (const [key, meta] of state.dateMeta.entries()){
+    const [y,m] = key.split("-").map(Number);
+    if (y === year && (m-1) === month){
+      if ((meta.msgCount||0) > max) max = meta.msgCount||0;
+    }
+  }
+  return max || 0;
+}
+
+function renderCalendar(){
+  if (state.viewYear == null || state.viewMonth == null){
+    const now = new Date();
+    state.viewYear = now.getFullYear();
+    state.viewMonth = now.getMonth();
+  }
+  document.getElementById("calTitle").textContent = `${state.viewYear}年 ${pad2(state.viewMonth+1)}月`;
+
+  const grid = document.getElementById("daysGrid");
+  grid.innerHTML = "";
+
+  const monthMax = getMonthMaxMsgCount(state.viewYear, state.viewMonth);
+  const cells = getMonthMatrix(state.viewYear, state.viewMonth);
+  cells.forEach(cell => {
+    const d = cell.date;
+    const key = keyFromDateObj(d);
+    const meta = state.dateMeta.get(key);
+    const has = !!meta;
+    const msgCount = meta?.msgCount || 0;
+    const convCount = meta?.convSet?.size || 0;
+
+    let heat = 0;
+    if (cell.inMonth && has && monthMax > 0){
+      const ratio = Math.min(1, msgCount / monthMax);
+      heat = 0.08 + ratio * 0.30;
+    }
+
+    const div = document.createElement("div");
+    div.className = "day" +
+      (cell.inMonth ? "" : " out") +
+      (has ? " has" : "") +
+      (state.selectedDate === key ? " active" : "");
+    if (heat){
+      div.style.setProperty("--heat", heat.toFixed(3));
+    }
+
+    div.innerHTML = `
+      <span class="day-heat"></span>
+      <div class="day-num">${d.getDate()}</div>
+      ${has ? `<div class="day-count">${msgCount}</div>` : `<div class="day-zero">·</div>`}
+      ${has && convCount ? `<div class="day-conv-dot">${convCount}</div>` : ""}
+    `;
+
+    div.addEventListener("click", () => {
+      if (!cell.inMonth){
+        state.viewYear = d.getFullYear();
+        state.viewMonth = d.getMonth();
+      }
+      state.selectedDate = key;
+      renderCalendar();
+      renderDayDetail(key);
+    });
+
+    grid.appendChild(div);
+  });
+}
+
+function countRoles(msgs){
+  let user = 0, assistant = 0, other = 0;
+  for (const m of msgs){
+    const r = String(m.role||"").toLowerCase();
+    if (r === "user") user++;
+    else if (r === "assistant" || r === "gpt") assistant++;
+    else other++;
+  }
+  return {user, assistant, other};
+}
+
+function renderDayHint(key, msgs, convCount){
+  const hint = document.getElementById("dayHint");
+  if (!msgs.length){
+    hint.textContent = `${key} 暂无记录。`;
+    return;
+  }
+  const rc = countRoles(msgs);
+  if (!state.dayHintExpanded){
+    hint.textContent = `${key} · 消息 ${msgs.length} · 会话 ${convCount}（点我展开细分）`;
+  }else{
+    const uLabel = state.userName || "User";
+    const bLabel = state.botName || "Assistant";
+    hint.textContent = `${key} · 总 ${msgs.length} · ${uLabel} ${rc.user} / ${bLabel} ${rc.assistant}` + (rc.other? ` / 其他 ${rc.other}`:"") + "（点我收起）";
+  }
+}
+
+function renderDayDetail(key){
+  const convBox = document.getElementById("dayConvList");
+  const tl = document.getElementById("dayTimeline");
+  convBox.innerHTML = "";
+  tl.innerHTML = "";
+
+  const msgs = state.byDate.get(key) || [];
+  const meta = state.dateMeta.get(key);
+  const convIds = [...(meta?.convSet || new Set())];
+
+  renderDayHint(key, msgs, convIds.length);
+  if (!msgs.length) return;
+
+  const dayConvMap = new Map();
+  convIds.forEach(id => dayConvMap.set(id, []));
+  msgs.forEach(m => {
+    if (!dayConvMap.has(m.convId)) dayConvMap.set(m.convId, []);
+    dayConvMap.get(m.convId).push(m);
+  });
+
+  convIds.sort((a,b) => (dayConvMap.get(b)?.length||0) - (dayConvMap.get(a)?.length||0));
+
+  convIds.forEach(id => {
+    const conv = state.conversations.find(c => c.id === id);
+    const arr = dayConvMap.get(id) || [];
+    const item = document.createElement("div");
+    item.className = "conv-item";
+    item.innerHTML = `
+      <div class="conv-title">${escapeHtml(conv?.title || "未命名会话")}</div>
+      <div class="conv-meta"><span>当天消息 ${arr.length}</span></div>
+    `;
+    item.addEventListener("click", () => {
+      state.selectedConvId = id;
+      renderConvList();
+      renderMsgList(id);
+      showTab("conversations");
+    });
+    convBox.appendChild(item);
+  });
+
+  const byHour = new Map();
+  msgs.forEach(m => {
+    let ms = m.ts;
+    if (typeof ms === "number" && ms < 10000000000) ms = ms*1000;
+    const d = new Date(ms);
+    const h = Number.isNaN(d.getTime()) ? "??" : pad2(d.getHours());
+    if (!byHour.has(h)) byHour.set(h, []);
+    byHour.get(h).push(m);
+  });
+
+  const hours = [...byHour.keys()].sort();
+  hours.forEach(h => {
+    const arr = byHour.get(h) || [];
+    const block = document.createElement("div");
+    block.className = "tl-block";
+    const convTitle = (() => {
+      const first = arr[0];
+      const conv = state.conversations.find(c => c.id === first.convId);
+      return conv?.title || "会话";
+    })();
+    const snippet = arr.map(m => m.content).filter(Boolean).slice(0,3).join(" / ");
+    block.innerHTML = `
+      <div class="tl-time">🕒 ${h}:00 - ${h}:59 <span class="muted">· ${arr.length} 条</span></div>
+      <div class="tl-title">${escapeHtml(convTitle)}</div>
+      <div class="tl-snippet">${escapeHtml(snippet)}</div>
+    `;
+    block.addEventListener("click", () => {
+      const first = arr[0];
+      if (first?.convId){
+        state.selectedConvId = first.convId;
+        renderConvList();
+        renderMsgList(first.convId);
+        showTab("conversations");
+      }
+    });
+    tl.appendChild(block);
+  });
+}
+
+document.getElementById("dayHint").addEventListener("click", () => {
+  state.dayHintExpanded = !state.dayHintExpanded;
+  try{ localStorage.setItem("cv_day_hint_expanded", state.dayHintExpanded ? "1":"0"); }catch{}
+  if (state.selectedDate) renderDayDetail(state.selectedDate);
+});
+
+/** Search */
+function runSearch(){
+  const kw = document.getElementById("searchInput").value.trim();
+  const meta = document.getElementById("searchMeta");
+  const box = document.getElementById("searchResults");
+  box.innerHTML = "";
+  meta.textContent = "";
+
+  if (!kw){
+    meta.textContent = "请输入关键字。";
+    return;
+  }
+  const lower = kw.toLowerCase();
+  const results = state.messages.filter(m => (m.content||"").toLowerCase().includes(lower));
+  meta.textContent = `找到 ${results.length} 条结果`;
+
+  results.slice(0, 800).forEach(m => {
+    const conv = state.conversations.find(c => c.id === m.convId);
+    const fbs = state.feedbackRaw ? getFeedbackForMessage(m.convId, m.id) : [];
+    const likedUp = fbs.some(f => f.rating === "up");
+    const likedDown = fbs.some(f => f.rating === "down");
+
+    const div = document.createElement("div");
+    div.className = "msg" + (likedUp ? " like" : "");
+    div.innerHTML = `
+      <div>
+        <span class="role">${escapeHtml(roleLabel(m.role))}</span>
+        <span class="time">${toDateKey(m.ts)} ${toTimeStr(m.ts)}</span>
+        <span class="small muted" style="margin-left:6px">${escapeHtml(conv?.title || "")}</span>
+        ${likedUp ? `<span class="tag up" style="margin-left:6px">👍</span>` : ""}
+        ${likedDown ? `<span class="tag down" style="margin-left:6px">👎</span>` : ""}
+      </div>
+      <div class="content">${highlight(escapeHtml(m.content||""), kw)}</div>
+    `;
+    div.addEventListener("click", () => {
+      state.selectedConvId = m.convId;
+      renderConvList();
+      renderMsgList(m.convId);
+      showTab("conversations");
+    });
+    box.appendChild(div);
+  });
+
+  if (results.length > 800){
+    const tip = document.createElement("div");
+    tip.className = "small muted";
+    tip.style.marginTop = "8px";
+    tip.textContent = "结果较多，仅展示前 800 条。";
+    box.appendChild(tip);
+  }
+}
+document.getElementById("searchBtn").addEventListener("click", runSearch);
+document.getElementById("searchInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") runSearch();
+});
+
+/** Analytics: feedback parsing */
+function parseFeedbackArray(arr){
+  state.feedbackIndex = new Map();
+  state.thumbsUp = 0;
+  state.thumbsDown = 0;
+  state.evalStats = {};
+
+  if (!Array.isArray(arr)) return;
+
+  for (const item of arr){
+    if (!item) continue;
+    const ratingRaw = item.rating || item.vote || item.thumbs || "";
+    const evalName = item.evaluation_name || item.evaluationName || item?.metadata?.evaluation_name || "";
+    const convId = item.conversation_id || item.conversationId || "";
+    const msgId = item.message_id || item.messageId || "";
+    const createdAt = item.created_at || item.createdAt || null;
+
+    const normRating =
+      (ratingRaw === "thumbs_up" || ratingRaw === "up" || ratingRaw === "positive") ? "up" :
+      (ratingRaw === "thumbs_down" || ratingRaw === "down" || ratingRaw === "negative") ? "down" : "";
+
+    if (normRating === "up") state.thumbsUp += 1;
+    if (normRating === "down") state.thumbsDown += 1;
+
+    if (evalName){
+      if (!state.evalStats[evalName]){
+        state.evalStats[evalName] = { total: 0, up: 0, down: 0 };
+      }
+      state.evalStats[evalName].total += 1;
+      if (normRating === "up") state.evalStats[evalName].up += 1;
+      if (normRating === "down") state.evalStats[evalName].down += 1;
+    }
+
+    if (convId && msgId){
+      const key = convId + "|" + msgId;
+      if (!state.feedbackIndex.has(key)) state.feedbackIndex.set(key, []);
+      state.feedbackIndex.get(key).push({ rating: normRating, evalName, createdAt });
+    }
+  }
+}
+
+function renderModelStats(){
+  const tbody = document.getElementById("modelTbody");
+  tbody.innerHTML = "";
+  const entries = Object.entries(state.modelStats || {});
+  if (!entries.length){
+    tbody.innerHTML = `<tr><td colspan="3" class="muted">${state.raw ? "未识别到模型字段（可能导出结构不同）" : "未加载 conversations.json"}</td></tr>`;
+    return;
+  }
+  entries.sort((a,b) => (b[1].assistantCount||0) - (a[1].assistantCount||0));
+  for (const [model, info] of entries){
+    const convCount = info.convoSet ? info.convoSet.size : 0;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(model)}</td>
+      <td>${info.assistantCount || 0}</td>
+      <td>${convCount}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function renderEvalStats(){
+  const tbody = document.getElementById("evalTbody");
+  tbody.innerHTML = "";
+  const entries = Object.entries(state.evalStats || {});
+  if (!entries.length){
+    tbody.innerHTML = `<tr><td colspan="4" class="muted">${state.feedbackRaw ? "未识别到 evaluation_name 字段" : "未加载 message_feedback.json"}</td></tr>`;
+    return;
+  }
+  entries.sort((a,b) => (b[1].total||0) - (a[1].total||0));
+  for (const [name, s] of entries){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(name)}</td>
+      <td>${s.total||0}</td>
+      <td>${s.up||0}</td>
+      <td>${s.down||0}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function renderFeedbackMsgList(){
+  const box = document.getElementById("feedbackMsgList");
+  box.innerHTML = "";
+  if (!state.feedbackRaw){
+    box.innerHTML = `<div class="small muted">上传 message_feedback.json 后，这里会显示带反馈标记的消息片段。</div>`;
+    return;
+  }
+  if (!state.raw){
+    box.innerHTML = `<div class="small muted">请先上传 conversations.json。</div>`;
+    return;
+  }
+
+  const flagged = [];
+  for (const m of state.messages){
+    const fbs = getFeedbackForMessage(m.convId, m.id);
+    if (fbs.length) flagged.push({ m, fbs });
+  }
+  if (!flagged.length){
+    box.innerHTML = `<div class="small muted">未匹配到可显示的反馈消息（可能字段版本不同或导出不完整）。</div>`;
+    return;
+  }
+
+  flagged.sort((a,b) => (b.m.ts||0) - (a.m.ts||0));
+  flagged.slice(0, 200).forEach(({m, fbs}) => {
+    const conv = state.conversations.find(c => c.id === m.convId);
+    const up = fbs.some(f => f.rating === "up");
+    const down = fbs.some(f => f.rating === "down");
+    const tags = [];
+    if (up) tags.push(`<span class="tag up">👍</span>`);
+    if (down) tags.push(`<span class="tag down">👎</span>`);
+    if (fbs[0]?.evalName) tags.push(`<span class="pill" style="margin-left:6px">${escapeHtml(fbs[0].evalName)}</span>`);
+
+    const div = document.createElement("div");
+    div.className = "msg" + (up ? " like" : "");
+    div.innerHTML = `
+      <div>
+        <span class="role">${escapeHtml(roleLabel(m.role))}</span>
+        <span class="time">${toDateKey(m.ts)} ${toTimeStr(m.ts)}</span>
+        <span class="small muted" style="margin-left:6px">${escapeHtml(conv?.title || "")}</span>
+        ${tags.join("")}
+      </div>
+      <div class="content">${escapeHtml((m.content||"").slice(0, 600))}</div>
+    `;
+    div.addEventListener("click", () => {
+      state.selectedConvId = m.convId;
+      renderConvList();
+      renderMsgList(m.convId);
+      showTab("conversations");
+    });
+    box.appendChild(div);
+  });
+
+  if (flagged.length > 200){
+    const tip = document.createElement("div");
+    tip.className = "small muted";
+    tip.style.marginTop = "8px";
+    tip.textContent = "匹配结果较多，仅展示前 200 条。";
+    box.appendChild(tip);
+  }
+}
+
+/** Settings */
+function loadSettings(){
+  try{
+    const t = localStorage.getItem("cv_title");
+    const u = localStorage.getItem("cv_user");
+    const b = localStorage.getItem("cv_bot");
+    const a = localStorage.getItem("cv_accent");
+    const dh = localStorage.getItem("cv_day_hint_expanded");
+    if (t) document.getElementById("appTitle").textContent = t;
+    if (t) document.getElementById("setTitle").value = t;
+    if (u) { state.userName = u; document.getElementById("setUserName").value = u; }
+    if (b) { state.botName = b; document.getElementById("setBotName").value = b; }
+    if (a) { document.getElementById("setAccent").value = a; applyAccent(a); }
+    if (dh) state.dayHintExpanded = dh === "1";
+  }catch{}
+}
+function applyAccent(val){
+  if (!val) return;
+  document.documentElement.style.setProperty("--accent", val);
+}
+document.getElementById("saveTitle").addEventListener("click", () => {
+  const v = document.getElementById("setTitle").value.trim();
+  if (!v) return;
+  localStorage.setItem("cv_title", v);
+  document.getElementById("appTitle").textContent = v;
+});
+document.getElementById("applyAccent").addEventListener("click", () => {
+  const v = document.getElementById("setAccent").value.trim();
+  if (!v) return;
+  localStorage.setItem("cv_accent", v);
+  applyAccent(v);
+});
+document.getElementById("setUserName").addEventListener("change", (e) => {
+  state.userName = e.target.value.trim() || "User";
+  localStorage.setItem("cv_user", state.userName);
+  if (state.selectedConvId) renderMsgList(state.selectedConvId);
+  if (state.selectedDate) renderDayDetail(state.selectedDate);
+});
+document.getElementById("setBotName").addEventListener("change", (e) => {
+  state.botName = e.target.value.trim() || "Assistant";
+  localStorage.setItem("cv_bot", state.botName);
+  if (state.selectedConvId) renderMsgList(state.selectedConvId);
+  if (state.selectedDate) renderDayDetail(state.selectedDate);
+});
+
+/** File load */
+const fileInput = document.getElementById("fileInput");
+fileInput.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const status = document.getElementById("loadStatus");
+  status.textContent = "读取中…";
+  status.className = "pill";
+
+  try{
+    const text = await file.text();
+    const json = JSON.parse(text);
+    state.raw = json;
+    state.conversations = normalizeConversations(json);
+    buildIndexes();
+
+    state.selectedConvId = state.conversations[0]?.id || null;
+
+    if (state.dateMeta.size){
+      const keys = [...state.dateMeta.keys()].sort();
+      const last = keys[keys.length-1];
+      const [y,m] = last.split("-").map(Number);
+      state.viewYear = y;
+      state.viewMonth = m-1;
+      state.selectedDate = last;
+    }
+
+    renderWeekdays();
+    renderOverview();
+    renderConvList();
+    if (state.selectedConvId) renderMsgList(state.selectedConvId);
+    renderCalendar();
+    if (state.selectedDate) renderDayDetail(state.selectedDate);
+
+    renderModelStats();
+    renderEvalStats();
+    renderFeedbackMsgList();
+
+    status.textContent = "已加载 conversations";
+    status.className = "pill ok";
+
+    try{
+      const lastTab = localStorage.getItem("cv_last_tab");
+      if (lastTab){
+        showTab(lastTab);
+      }else{
+        showTab("calendar");
+      }
+    }catch{
+      showTab("calendar");
+    }
+
+  }catch(err){
+    console.error(err);
+    status.textContent = "解析失败";
+    status.className = "pill warn";
+    alert("解析失败：请确认你选择的是 OpenAI 导出的 conversations.json");
+  }
+});
+
+const fbInput = document.getElementById("fbInput");
+fbInput.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const status = document.getElementById("fbStatus");
+  status.textContent = "读取中…";
+  status.className = "pill";
+
+  try{
+    const text = await file.text();
+    const json = JSON.parse(text);
+    state.feedbackRaw = json;
+    parseFeedbackArray(Array.isArray(json) ? json : (json?.data || json?.items || []));
+
+    status.textContent = "已加载 feedback";
+    status.className = "pill ok";
+
+    renderOverview();
+    renderEvalStats();
+    renderFeedbackMsgList();
+    // refresh msg view to show tags if open
+    if (state.selectedConvId) renderMsgList(state.selectedConvId);
+
+  }catch(err){
+    console.error(err);
+    status.textContent = "解析失败";
+    status.className = "pill warn";
+    alert("解析失败：请确认你选择的是 message_feedback.json（或等价结构）");
+  }
+});
+
+/** Calendar navigation */
+document.getElementById("calPrev").addEventListener("click", () => {
+  if (state.viewMonth == null) return;
+  state.viewMonth -= 1;
+  if (state.viewMonth < 0){
+    state.viewMonth = 11; state.viewYear -= 1;
+  }
+  renderCalendar();
+});
+document.getElementById("calNext").addEventListener("click", () => {
+  if (state.viewMonth == null) return;
+  state.viewMonth += 1;
+  if (state.viewMonth > 11){
+    state.viewMonth = 0; state.viewYear += 1;
+  }
+  renderCalendar();
+});
+document.getElementById("calToday").addEventListener("click", () => {
+  const now = new Date();
+  state.viewYear = now.getFullYear();
+  state.viewMonth = now.getMonth();
+  renderCalendar();
+});
+
+/** Helpers */
+function escapeHtml(str){
+  return String(str)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+function highlight(text, kw){
+  if (!kw) return text;
+  const safe = escapeHtml(kw);
+  try{
+    const re = new RegExp(safe.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), "ig");
+    return text.replace(re, (m) => `<mark style="background: rgba(76,111,255,.18); color: inherit; padding:0 2px; border-radius:4px;">${m}</mark>`);
+  }catch{
+    return text;
+  }
+}
+
+/** Init */
+loadSettings();
+renderWeekdays();
+restoreLastTab();
+
+/** Service Worker */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  });
+}
+</script>
 </body>
 </html>

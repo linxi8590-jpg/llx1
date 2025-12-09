@@ -1,6 +1,6 @@
 {
-  "name": "聊天 & 点赞统计查看器",
-  "short_name": "聊天查看器",
+  "name": "聊天记录查看器 · 合体版",
+  "short_name": "聊天合体",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#f5f7fb",

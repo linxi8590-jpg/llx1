@@ -1,5 +1,5 @@
-// Simple cache-first service worker for the app shell
-const CACHE_NAME = "chat-viewer-shell-v1";
+// Cache-first service worker for app shell
+const CACHE_NAME = "chat-viewer-fusion-shell-v1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -24,14 +24,12 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  // Only handle GET
   if (req.method !== "GET") return;
 
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((res) => {
-        // Cache same-origin basic responses
         try {
           const url = new URL(req.url);
           if (url.origin === self.location.origin && res && res.status === 200) {
