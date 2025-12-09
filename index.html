@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chat 记录 & 点赞统计合体工具</title>
+
+  <!-- PWA / iOS standalone support -->
+  <meta name="theme-color" content="#4c6fff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="聊天查看器" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card-bg: #ffffff;
+      --accent: #4c6fff;
+      --accent-soft: rgba(76, 111, 255, 0.12);
+      --border: #dde2ee;
+      --text-main: #111827;
+      --text-soft: #6b7280;
+      --danger: #ef4444;
+      --system: #9333ea;
+      --assistant: #059669;
+      --user: #2563eb;
+      --good: #16a34a;
+      --bad: #dc2626;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, -system-ui, sans-serif;
+      background:
+        radial-gradient(circle at top left, #e0e9ff 0, transparent 55%),
+        radial-gradient(circle at bottom right, #e0f7ff 0, transparent 55%),
+        var(--bg);
+      color: var(--text-main);
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 span.badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 12px 12px 10px;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      backdrop-filter: blur(16px);
+      margin-bottom: 10px;
+    }
+
+    .file-row {
+      display: grid;
+      grid-template-columns: minmax(0,1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .file-block {
+      padding: 8px;
+      border-radius: 12px;
+      background: #f9fafb;
+      border: 1px dashed var(--border);
+    }
+
+    .file-block label.title {
+      font-size: 13px;
+      font-weight: 600;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .file-block input[type="file"] {
+      font-size: 12px;
+      width: 100%;
+    }
+
+    .file-block .hint {
+      font-size: 11px;
+      color: var(--text-soft);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .status-pill {
+      border-radius: 999px;
+      padding: 2px 8px;
+      background: #f3f4f6;
+    }
+
+    .status-pill.ready {
+      color: var(--assistant);
+      background: rgba(5,150,105,0.08);
+    }
+
+    .status-pill.missing {
+      color: var(--danger);
+      background: rgba(239,68,68,0.06);
+    }
+
+    .error {
+      color: var(--danger);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .hidden { display: none !important; }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-title span.sub {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-soft);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .pill {
+      border-radius: 12px;
+      padding: 6px 8px;
+      background: #f3f4f6;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .pill-label {
+      color: var(--text-soft);
+    }
+
+    .pill-value {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .model-table,
+    .ab-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      font-size: 11px;
+    }
+
+    .model-table th,
+    .model-table td,
+    .ab-table th,
+    .ab-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .model-table th,
+    .ab-table th {
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: #f9fafb;
+      gap: 4px;
+    }
+
+    .badge-pill.system {
+      border-color: rgba(147, 51, 234, 0.35);
+      color: var(--system);
+      background: rgba(147, 51, 234, 0.06);
+    }
+
+    .badge-pill.assistant {
+      border-color: rgba(5, 150, 105, 0.35);
+      color: var(--assistant);
+      background: rgba(5, 150, 105, 0.06);
+    }
+
+    .badge-pill.user {
+      border-color: rgba(37, 99, 235, 0.35);
+      color: var(--user);
+      background: rgba(37, 99, 235, 0.06);
+    }
+
+    .badge-pill.small {
+      font-size: 9px;
+      padding: 1px 5px;
+    }
+
+    .badge-pill.good {
+      border-color: rgba(22, 163, 74, 0.5);
+      color: var(--good);
+      background: rgba(22, 163, 74, 0.06);
+    }
+
+    .badge-pill.bad {
+      border-color: rgba(220, 38, 38, 0.5);
+      color: var(--bad);
+      background: rgba(220, 38, 38, 0.06);
+    }
+
+    .tips {
+      font-size: 11px;
+      color: var(--text-soft);
+      line-height: 1.4;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .filters select,
+    .filters input[type="search"] {
+      font-size: 11px;
+      padding: 3px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+    }
+
+    .filters label {
+      font-size: 11px;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .conversations-list {
+      margin-top: 4px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    details.convo {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      margin-bottom: 6px;
+      overflow: hidden;
+    }
+
+    details.convo summary {
+      list-style: none;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    details.convo summary::-webkit-details-marker { display: none; }
+
+    .convo-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .convo-title {
+      font-weight: 600;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .convo-meta {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 10px;
+      color: var(--text-soft);
+    }
+
+    .convo-body {
+      border-top: 1px solid var(--border);
+      background: #fdfdfd;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .msg-row {
+      padding: 8px 10px 6px;
+      border-bottom: 1px solid #edf0f7;
+      font-size: 12px;
+    }
+
+    .msg-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .msg-role {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .msg-time {
+      font-size: 10px;
+      color: var(--text-soft);
+    }
+
+    .msg-model {
+      font-size: 10px;
+      color: var(--text-soft);
+    }
+
+    .msg-extra {
+      font-size: 10px;
+      color: var(--text-soft);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .msg-text {
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .msg-system {
+      border-left: 3px solid var(--system);
+      background: rgba(147, 51, 234, 0.03);
+    }
+
+    .msg-assistant {
+      border-left: 3px solid var(--assistant);
+    }
+
+    .msg-user {
+      border-left: 3px solid var(--user);
+    }
+
+    .feedback-pill {
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>
+      聊天 & 点赞统计查看器
+      <span class="badge">conversations + message_feedback 合体</span>
+    </h1>
+    <div class="file-row">
+      <div class="file-block">
+        <label class="title" for="convInput">1️⃣ conversations.json（聊天记录）</label>
+        <input type="file" id="convInput" accept=".json,application/json" />
+        <div class="hint">
+          ChatGPT 设置 → 数据控制 → 导出数据 → 解压 zip → 选其中的
+          <code style="font-family:var(--mono);font-size:11px;">conversations.json</code>。
+        </div>
+      </div>
+      <div class="file-block">
+        <label class="title" for="fbInput">2️⃣ message_feedback.json（点赞/点踩，AB 评估）</label>
+        <input type="file" id="fbInput" accept=".json,application/json" />
+        <div class="hint">
+          同一个导出包里，会有
+          <code style="font-family:var(--mono);font-size:11px;">message_feedback.json</code>。可选：不选也能看聊天记录。
+        </div>
+      </div>
+    </div>
+    <div class="status-row">
+      <div id="statusConv" class="status-pill missing">聊天记录：未加载</div>
+      <div id="statusFb" class="status-pill missing">点赞数据：未加载</div>
+    </div>
+    <div id="error" class="error hidden"></div>
+  </div>
+
+  <div class="card" id="summaryCard" style="display:none;">
+    <div class="section-title">
+      <span>总体统计</span>
+      <span class="sub" id="summaryHint"></span>
+    </div>
+    <div class="summary-grid">
+      <div class="pill">
+        <span class="pill-label">会话数</span>
+        <span class="pill-value" id="convCount">-</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">总消息数</span>
+        <span class="pill-value" id="msgCount">-</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">助手消息数</span>
+        <span class="pill-value" id="assistantCount">-</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">不同模型数量</span>
+        <span class="pill-value" id="modelCount">-</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">总字数（去掉空白）</span>
+        <span class="pill-value" id="totalChars">-</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">点赞次数 👍</span>
+        <span class="pill-value" id="thumbsUpCount">-</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">点踩次数 👎</span>
+        <span class="pill-value" id="thumbsDownCount">-</span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">AB 评估项数量</span>
+        <span class="pill-value" id="evalCount">-</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="modelsCard" style="display:none;">
+    <div class="section-title">
+      <span>模型使用统计</span>
+      <span class="sub">按 model_slug 统计助手消息数与会话数</span>
+    </div>
+    <table class="model-table" id="modelTable">
+      <thead>
+        <tr>
+          <th>模型</th>
+          <th>助手消息数</th>
+          <th>涉及会话数</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card" id="abCard" style="display:none;">
+    <div class="section-title">
+      <span>AB 评估统计</span>
+      <span class="sub">按 evaluation_name 汇总点赞/点踩</span>
+    </div>
+    <table class="ab-table" id="abTable">
+      <thead>
+        <tr>
+          <th>评估名称</th>
+          <th>👍</th>
+          <th>👎</th>
+          <th>总数</th>
+          <th>好评率</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="tips" id="abHint" style="margin-top:4px;"></div>
+  </div>
+
+  <div class="card" id="convosCard" style="display:none;">
+    <div class="section-title">
+      <span>会话列表</span>
+      <span class="sub">点开查看每条消息的模型、字数与反馈</span>
+    </div>
+    <div class="filters">
+      <label>
+        模型：
+        <select id="modelFilter">
+          <option value="">全部</option>
+        </select>
+      </label>
+      <label>
+        只看系统：
+        <input type="checkbox" id="systemOnly" />
+      </label>
+      <label>
+        只看有反馈：
+        <input type="checkbox" id="feedbackOnly" />
+      </label>
+      <input type="search" id="keywordFilter" placeholder="按标题 / 消息内容搜索" />
+    </div>
+    <div class="conversations-list" id="convosList"></div>
+  </div>
+
+  <script>
+    const convInput = document.getElementById('convInput');
+    const fbInput = document.getElementById('fbInput');
+    const errorEl = document.getElementById('error');
+    const statusConvEl = document.getElementById('statusConv');
+    const statusFbEl = document.getElementById('statusFb');
+
+    const summaryCard = document.getElementById('summaryCard');
+    const modelsCard = document.getElementById('modelsCard');
+    const abCard = document.getElementById('abCard');
+    const convosCard = document.getElementById('convosCard');
+
+    const convCountEl = document.getElementById('convCount');
+    const msgCountEl = document.getElementById('msgCount');
+    const assistantCountEl = document.getElementById('assistantCount');
+    const modelCountEl = document.getElementById('modelCount');
+    const totalCharsEl = document.getElementById('totalChars');
+    const thumbsUpCountEl = document.getElementById('thumbsUpCount');
+    const thumbsDownCountEl = document.getElementById('thumbsDownCount');
+    const evalCountEl = document.getElementById('evalCount');
+    const summaryHintEl = document.getElementById('summaryHint');
+
+    const modelTableBody = document.querySelector('#modelTable tbody');
+    const abTableBody = document.querySelector('#abTable tbody');
+    const abHintEl = document.getElementById('abHint');
+
+    const convosListEl = document.getElementById('convosList');
+    const modelFilterEl = document.getElementById('modelFilter');
+    const systemOnlyEl = document.getElementById('systemOnly');
+    const feedbackOnlyEl = document.getElementById('feedbackOnly');
+    const keywordFilterEl = document.getElementById('keywordFilter');
+
+    let convLoaded = false;
+    let fbLoaded = false;
+
+    let globalConversations = []; // {id,title,createdAt,chars,messages:[]}
+    let globalModels = new Set();
+    let globalModelStats = {}; // model -> {assistantCount, convoIds:Set}
+    let totalMessages = 0;
+    let totalAssistant = 0;
+    let totalChars = 0;
+
+    let globalFeedbacks = []; // 原始 feedback
+    let feedbackStats = {
+      thumbsUp: 0,
+      thumbsDown: 0,
+      byEval: {} // evalName -> {up,down}
+    };
+    // 以 message 为维度做索引：key = convId + "|" + msgIdKey
+    let feedbackIndex = {}; // key -> [{rating, evaluation_name, created_at}]
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.classList.remove('hidden');
+    }
+    function clearError() {
+      errorEl.textContent = '';
+      errorEl.classList.add('hidden');
+    }
+
+    function formatTime(sec) {
+      if (!sec || typeof sec !== 'number') return '';
+      try {
+        const d = new Date(sec * 1000);
+        return d.toLocaleString();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function countChars(text) {
+      if (!text) return 0;
+      return String(text).replace(/\s/g, '').length;
+    }
+
+    function safeText(str) {
+      if (str == null) return '';
+      return String(str);
+    }
+
+    function extractConversations(raw) {
+      let arr = [];
+      if (Array.isArray(raw)) {
+        arr = raw;
+      } else if (raw && Array.isArray(raw.conversations)) {
+        arr = raw.conversations;
+      } else if (raw && Array.isArray(raw.items)) {
+        arr = raw.items;
+      } else {
+        throw new Error('无法识别 conversations.json 的结构：顶层不是数组，也没有 conversations / items 数组。');
+      }
+      return arr;
+    }
+
+    function parseConversations(text) {
+      const raw = JSON.parse(text);
+      const convos = extractConversations(raw);
+
+      const parsed = [];
+      const modelStats = {};
+      let msgTotal = 0;
+      let asTotal = 0;
+      let charTotal = 0;
+
+      for (let i = 0; i < convos.length; i++) {
+        const conv = convos[i];
+        if (!conv || !conv.mapping) continue;
+
+        const convId = conv.id || String(i);
+        const mapping = conv.mapping;
+        const nodes = Object.values(mapping);
+        const messages = [];
+        let convChars = 0;
+
+        for (const node of nodes) {
+          const msg = node && node.message;
+          if (!msg || !msg.content) continue;
+
+          const role = msg.author && msg.author.role ? msg.author.role : 'unknown';
+
+          let parts = msg.content.parts;
+          if (parts == null) continue;
+          if (!Array.isArray(parts)) {
+            parts = [String(parts)];
+          }
+          const textJoined = parts.join('\n\n');
+          const createTime = typeof msg.create_time === 'number' ? msg.create_time : null;
+          const meta = msg.metadata || {};
+          const model = meta.model_slug || meta.default_model_slug || conv.default_model_slug || '';
+          const messageType = meta.message_type || '';
+          const isSystem = role === 'system' || messageType === 'system';
+
+          // 尝试拿 messageId 和 nodeId，方便和 feedback 对上
+          const msgId = msg.id || null;
+          const nodeId = node.id || null;
+
+          const charCount = countChars(textJoined);
+          convChars += charCount;
+          charTotal += charCount;
+
+          messages.push({
+            role,
+            text: textJoined,
+            createTime,
+            model,
+            isSystem,
+            charCount,
+            msgId,
+            nodeId
+          });
+
+          msgTotal += 1;
+          if (role === 'assistant') {
+            asTotal += 1;
+            if (model) {
+              globalModels.add(model);
+              if (!modelStats[model]) {
+                modelStats[model] = { assistantCount: 0, convoIds: new Set() };
+              }
+              modelStats[model].assistantCount += 1;
+              modelStats[model].convoIds.add(convId);
+            }
+          }
+        }
+
+        if (messages.length === 0) continue;
+
+        messages.sort((a, b) => {
+          if (a.createTime == null && b.createTime == null) return 0;
+          if (a.createTime == null) return 1;
+          if (b.createTime == null) return -1;
+          return a.createTime - b.createTime;
+        });
+
+        const title = conv.title || ('未命名会话 #' + (i + 1));
+        const createdAt = conv.create_time || (messages[0] && messages[0].createTime) || null;
+
+        parsed.push({
+          id: convId,
+          title,
+          createdAt,
+          chars: convChars,
+          messages
+        });
+      }
+
+      return { parsed, modelStats, totalMessages: msgTotal, totalAssistant: asTotal, totalChars: charTotal };
+    }
+
+    function parseFeedback(text) {
+      const raw = JSON.parse(text);
+      if (!Array.isArray(raw)) {
+        throw new Error('message_feedback.json 顶层不是数组。');
+      }
+      const all = [];
+      let up = 0;
+      let down = 0;
+      const byEval = {};
+
+      raw.forEach((item) => {
+        if (!item) return;
+        const rating = item.rating || item.vote || '';
+        const evalName = item.evaluation_name || (item.metadata && item.metadata.evaluation_name) || '';
+        const convId = item.conversation_id || item.conversationId || '';
+        const msgId = item.message_id || item.messageId || '';
+        const createdAt = item.created_at || item.createdAt || null;
+
+        const normRating = (rating === 'thumbs_up' || rating === 'up' || rating === 'positive') ? 'up'
+          : (rating === 'thumbs_down' || rating === 'down' || rating === 'negative') ? 'down'
+          : '';
+
+        if (normRating === 'up') up += 1;
+        if (normRating === 'down') down += 1;
+
+        if (evalName) {
+          if (!byEval[evalName]) {
+            byEval[evalName] = { up: 0, down: 0 };
+          }
+          if (normRating === 'up') byEval[evalName].up += 1;
+          if (normRating === 'down') byEval[evalName].down += 1;
+        }
+
+        all.push({
+          rating: normRating,
+          evaluation_name: evalName,
+          conversation_id: convId,
+          message_id: msgId,
+          created_at: createdAt
+        });
+      });
+
+      return {
+        feedbacks: all,
+        stats: {
+          thumbsUp: up,
+          thumbsDown: down,
+          byEval
+        }
+      };
+    }
+
+    function buildFeedbackIndex() {
+      feedbackIndex = {};
+      if (!globalFeedbacks || globalFeedbacks.length === 0) return;
+      globalFeedbacks.forEach((fb) => {
+        if (!fb.conversation_id || !fb.message_id) return;
+        const key = fb.conversation_id + '|' + fb.message_id;
+        if (!feedbackIndex[key]) feedbackIndex[key] = [];
+        feedbackIndex[key].push(fb);
+      });
+    }
+
+    function renderSummary() {
+      summaryCard.style.display = 'block';
+      convosCard.style.display = 'block';
+
+      convCountEl.textContent = globalConversations.length;
+      msgCountEl.textContent = totalMessages;
+      assistantCountEl.textContent = totalAssistant;
+      modelCountEl.textContent = Object.keys(globalModelStats).length;
+      totalCharsEl.textContent = totalChars;
+
+      if (fbLoaded) {
+        thumbsUpCountEl.textContent = feedbackStats.thumbsUp;
+        thumbsDownCountEl.textContent = feedbackStats.thumbsDown;
+        evalCountEl.textContent = Object.keys(feedbackStats.byEval).length;
+      } else {
+        thumbsUpCountEl.textContent = '-';
+        thumbsDownCountEl.textContent = '-';
+        evalCountEl.textContent = '-';
+      }
+
+      if (globalConversations.length > 0) {
+        const firstTime = globalConversations[0].createdAt || (globalConversations[0].messages[0] && globalConversations[0].messages[0].createTime);
+        summaryHintEl.textContent = firstTime ? ('最早记录时间：' + formatTime(firstTime)) : '';
+      } else {
+        summaryHintEl.textContent = '';
+      }
+    }
+
+    function renderModels() {
+      modelsCard.style.display = 'block';
+      modelTableBody.innerHTML = '';
+      modelFilterEl.innerHTML = '<option value="">全部</option>';
+
+      const models = Object.keys(globalModelStats).sort();
+      if (models.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.textContent = '目前没有在 metadata 中标出 model_slug 的助手消息。';
+        tr.appendChild(td);
+        modelTableBody.appendChild(tr);
+        return;
+      }
+
+      models.forEach((m) => {
+        const row = globalModelStats[m];
+        const tr = document.createElement('tr');
+        const tdModel = document.createElement('td');
+        tdModel.textContent = m;
+        const tdCount = document.createElement('td');
+        tdCount.textContent = row.assistantCount;
+        const tdConvos = document.createElement('td');
+        tdConvos.textContent = row.convoIds.size;
+        tr.appendChild(tdModel);
+        tr.appendChild(tdCount);
+        tr.appendChild(tdConvos);
+        modelTableBody.appendChild(tr);
+
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        modelFilterEl.appendChild(opt);
+      });
+    }
+
+    function renderAB() {
+      abTableBody.innerHTML = '';
+      if (!fbLoaded) {
+        abCard.style.display = 'none';
+        abHintEl.textContent = '';
+        return;
+      }
+      abCard.style.display = 'block';
+
+      const evalNames = Object.keys(feedbackStats.byEval).sort();
+      if (evalNames.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.textContent = '当前点赞数据中没有 evaluation_name（AB 评估名称）。';
+        tr.appendChild(td);
+        abTableBody.appendChild(tr);
+        abHintEl.textContent = '提示：只有带 evaluation_name 的记录才会出现在这里，普通随手点的👍👎不会有分组。';
+        return;
+      }
+
+      evalNames.forEach((name) => {
+        const st = feedbackStats.byEval[name];
+        const total = st.up + st.down;
+        const ratio = total > 0 ? Math.round((st.up / total) * 100) + '%' : '-';
+        const tr = document.createElement('tr');
+
+        const tdName = document.createElement('td');
+        tdName.textContent = name;
+
+        const tdUp = document.createElement('td');
+        tdUp.textContent = st.up;
+
+        const tdDown = document.createElement('td');
+        tdDown.textContent = st.down;
+
+        const tdTotal = document.createElement('td');
+        tdTotal.textContent = total;
+
+        const tdRatio = document.createElement('td');
+        tdRatio.textContent = ratio;
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdUp);
+        tr.appendChild(tdDown);
+        tr.appendChild(tdTotal);
+        tr.appendChild(tdRatio);
+        abTableBody.appendChild(tr);
+      });
+
+      abHintEl.textContent = '注意：有些反馈可能没有 evaluation_name（比如普通用户随手点的），它们只计入总👍👎，不会出现在 AB 列表里。';
+    }
+
+    function renderConversations() {
+      const modelFilter = modelFilterEl.value;
+      const systemOnly = systemOnlyEl.checked;
+      const feedbackOnly = feedbackOnlyEl.checked;
+      const keyword = keywordFilterEl.value.trim().toLowerCase();
+
+      convosListEl.innerHTML = '';
+
+      const filtered = globalConversations.filter((conv) => {
+        const titleHit = conv.title.toLowerCase().includes(keyword);
+        let textHit = false;
+        if (keyword) {
+          for (const msg of conv.messages) {
+            if (safeText(msg.text).toLowerCase().includes(keyword)) {
+              textHit = true;
+              break;
+            }
+          }
+        }
+        if (keyword && !titleHit && !textHit) return false;
+
+        if (!modelFilter && !systemOnly && !feedbackOnly) return true;
+
+        return conv.messages.some((msg) => {
+          if (modelFilter && msg.model !== modelFilter) return false;
+          if (systemOnly && !msg.isSystem) return false;
+          if (feedbackOnly && !hasFeedback(conv.id, msg)) return false;
+          return true;
+        });
+      });
+
+      if (filtered.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'tips';
+        p.textContent = '没有匹配当前过滤条件的会话。可以尝试清空搜索或更换筛选。';
+        convosListEl.appendChild(p);
+        return;
+      }
+
+      filtered.forEach((conv, idx) => {
+        const details = document.createElement('details');
+        details.className = 'convo';
+        if (idx === 0) details.open = true;
+
+        const summary = document.createElement('summary');
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'convo-title-row';
+
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'convo-title';
+        titleDiv.textContent = conv.title;
+        titleRow.appendChild(titleDiv);
+
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'convo-meta';
+        const msgCountSpan = document.createElement('span');
+        msgCountSpan.textContent = conv.messages.length + ' 条消息';
+        metaDiv.appendChild(msgCountSpan);
+
+        const charSpan = document.createElement('span');
+        charSpan.textContent = '字数：' + conv.chars;
+        metaDiv.appendChild(charSpan);
+
+        if (fbLoaded) {
+          let fbCountInConv = 0;
+          conv.messages.forEach((msg) => {
+            if (hasFeedback(conv.id, msg)) fbCountInConv++;
+          });
+          if (fbCountInConv > 0) {
+            const fbSpan = document.createElement('span');
+            fbSpan.textContent = fbCountInConv + ' 条消息被👍👎过';
+            metaDiv.appendChild(fbSpan);
+          }
+        }
+
+        titleRow.appendChild(metaDiv);
+        summary.appendChild(titleRow);
+
+        const timeRow = document.createElement('div');
+        timeRow.className = 'convo-meta';
+        const timeSpan = document.createElement('span');
+        timeSpan.textContent = conv.createdAt ? formatTime(conv.createdAt) : '';
+        timeRow.appendChild(timeSpan);
+
+        const modelsInConv = Array.from(
+          new Set(conv.messages.map(m => m.model).filter(Boolean))
+        );
+        if (modelsInConv.length > 0) {
+          const mSpan = document.createElement('span');
+          mSpan.textContent = '模型：' + modelsInConv.join(', ');
+          timeRow.appendChild(mSpan);
+        }
+
+        summary.appendChild(timeRow);
+        details.appendChild(summary);
+
+        const body = document.createElement('div');
+        body.className = 'convo-body';
+
+        conv.messages.forEach((msg) => {
+          if (modelFilter && msg.model !== modelFilter) return;
+          if (systemOnly && !msg.isSystem) return;
+          if (feedbackOnly && !hasFeedback(conv.id, msg)) return;
+
+          const row = document.createElement('div');
+          row.className = 'msg-row';
+          if (msg.isSystem) row.classList.add('msg-system');
+          else if (msg.role === 'assistant') row.classList.add('msg-assistant');
+          else if (msg.role === 'user') row.classList.add('msg-user');
+
+          const header = document.createElement('div');
+          header.className = 'msg-header';
+
+          const left = document.createElement('div');
+          left.className = 'msg-role';
+
+          const badge = document.createElement('span');
+          badge.className = 'badge-pill small ' +
+            (msg.isSystem ? 'system' : (msg.role === 'assistant' ? 'assistant' : (msg.role === 'user' ? 'user' : '')));
+          badge.textContent = msg.isSystem ? 'SYSTEM' : msg.role.toUpperCase();
+          left.appendChild(badge);
+
+          if (msg.model) {
+            const mSpan = document.createElement('span');
+            mSpan.className = 'msg-model';
+            mSpan.textContent = msg.model;
+            left.appendChild(mSpan);
+          }
+
+          header.appendChild(left);
+
+          const right = document.createElement('div');
+          right.className = 'msg-time';
+          right.textContent = msg.createTime ? formatTime(msg.createTime) : '';
+          header.appendChild(right);
+
+          row.appendChild(header);
+
+          const extra = document.createElement('div');
+          extra.className = 'msg-extra';
+          const charSpanMsg = document.createElement('span');
+          charSpanMsg.textContent = '字数：' + msg.charCount;
+          extra.appendChild(charSpanMsg);
+
+          if (fbLoaded) {
+            const fbList = getFeedback(conv.id, msg);
+            if (fbList && fbList.length > 0) {
+              const upCount = fbList.filter(f => f.rating === 'up').length;
+              const downCount = fbList.filter(f => f.rating === 'down').length;
+              const fbSpan = document.createElement('span');
+              fbSpan.className = 'feedback-pill';
+              if (upCount > 0) {
+                const upBadge = document.createElement('span');
+                upBadge.className = 'badge-pill small good';
+                upBadge.textContent = '👍 ' + upCount;
+                fbSpan.appendChild(upBadge);
+              }
+              if (downCount > 0) {
+                const downBadge = document.createElement('span');
+                downBadge.className = 'badge-pill small bad';
+                downBadge.textContent = '👎 ' + downCount;
+                fbSpan.appendChild(downBadge);
+              }
+
+              const evalNames = Array.from(
+                new Set(fbList.map(f => f.evaluation_name).filter(Boolean))
+              );
+              if (evalNames.length > 0) {
+                const evalSpan = document.createElement('span');
+                evalSpan.textContent = '评估：' + evalNames.join(', ');
+                extra.appendChild(evalSpan);
+              }
+
+              extra.appendChild(fbSpan);
+            }
+          }
+
+          row.appendChild(extra);
+
+          const textDiv = document.createElement('div');
+          textDiv.className = 'msg-text';
+          textDiv.textContent = msg.text;
+          row.appendChild(textDiv);
+
+          body.appendChild(row);
+        });
+
+        if (!body.hasChildNodes()) {
+          const empty = document.createElement('div');
+          empty.className = 'msg-row';
+          empty.innerHTML = '<span class="tips">该会话中没有符合当前筛选条件的消息。</span>';
+          body.appendChild(empty);
+        }
+
+        details.appendChild(body);
+        convosListEl.appendChild(details);
+      });
+    }
+
+    function hasFeedback(convId, msg) {
+      if (!fbLoaded) return false;
+      const list = getFeedback(convId, msg);
+      return !!(list && list.length);
+    }
+
+    function getFeedback(convId, msg) {
+      if (!fbLoaded) return [];
+      const keys = [];
+      if (msg.msgId) keys.push(convId + '|' + msg.msgId);
+      if (msg.nodeId) keys.push(convId + '|' + msg.nodeId);
+      const result = [];
+      keys.forEach((k) => {
+        if (feedbackIndex[k]) {
+          result.push.apply(result, feedbackIndex[k]);
+        }
+      });
+      return result;
+    }
+
+    function handleConvFile(file) {
+      clearError();
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const text = e.target.result;
+          const { parsed, modelStats, totalMessages: tm, totalAssistant: ta, totalChars: tc } = parseConversations(text);
+          globalConversations = parsed;
+          globalModelStats = modelStats;
+          totalMessages = tm;
+          totalAssistant = ta;
+          totalChars = tc;
+          convLoaded = true;
+
+          statusConvEl.textContent = '聊天记录：已加载 ' + parsed.length + ' 个会话';
+          statusConvEl.classList.remove('missing');
+          statusConvEl.classList.add('ready');
+
+          if (!fbLoaded) {
+            thumbsUpCountEl.textContent = '-';
+            thumbsDownCountEl.textContent = '-';
+            evalCountEl.textContent = '-';
+          }
+
+          renderSummary();
+          renderModels();
+          renderConversations();
+        } catch (err) {
+          console.error(err);
+          showError('解析 conversations.json 失败：' + (err.message || err.toString()));
+          convLoaded = false;
+          statusConvEl.textContent = '聊天记录：解析失败';
+          statusConvEl.classList.remove('ready');
+          statusConvEl.classList.add('missing');
+        }
+      };
+      reader.onerror = function () {
+        showError('读取 conversations.json 文件失败。');
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function handleFbFile(file) {
+      clearError();
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const text = e.target.result;
+          const { feedbacks, stats } = parseFeedback(text);
+          globalFeedbacks = feedbacks;
+          feedbackStats = stats;
+          fbLoaded = true;
+          buildFeedbackIndex();
+
+          statusFbEl.textContent = '点赞数据：已加载 ' + feedbacks.length + ' 条记录';
+          statusFbEl.classList.remove('missing');
+          statusFbEl.classList.add('ready');
+
+          if (convLoaded) {
+            renderSummary();
+            renderAB();
+            renderConversations();
+          } else {
+            renderAB();
+          }
+        } catch (err) {
+          console.error(err);
+          showError('解析 message_feedback.json 失败：' + (err.message || err.toString()));
+          fbLoaded = false;
+          statusFbEl.textContent = '点赞数据：解析失败';
+          statusFbEl.classList.remove('ready');
+          statusFbEl.classList.add('missing');
+        }
+      };
+      reader.onerror = function () {
+        showError('读取 message_feedback.json 文件失败。');
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    convInput.addEventListener('change', function () {
+      const file = this.files && this.files[0];
+      if (!file) return;
+      handleConvFile(file);
+    });
+
+    fbInput.addEventListener('change', function () {
+      const file = this.files && this.files[0];
+      if (!file) return;
+      handleFbFile(file);
+    });
+
+    modelFilterEl.addEventListener('change', renderConversations);
+    systemOnlyEl.addEventListener('change', renderConversations);
+    feedbackOnlyEl.addEventListener('change', renderConversations);
+    keywordFilterEl.addEventListener('input', function () {
+      clearTimeout(keywordFilterEl._timer);
+      keywordFilterEl._timer = setTimeout(renderConversations, 200);
+    });
+  </script>
+
+<script>
+  // Register service worker for offline-friendly shell (optional)
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    });
+  }
+</script>
+
+</body>
+</html>
